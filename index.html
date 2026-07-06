@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Zombie Defense V2.6 (Global Online)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; margin: 0; padding: 0; overflow: hidden; background-color: #1a202c; color: white; user-select: none; }
+        .pixel-font { font-family: 'Press Start 2P', cursive; }
+        #game-container { position: relative; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        canvas { background-color: #2d3748; box-shadow: 0 0 20px rgba(0,0,0,0.5); border-radius: 8px; cursor: crosshair; }
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: rgba(26, 32, 44, 0.95); z-index: 10; backdrop-filter: blur(5px); }
+        .hidden { display: none !important; }
+        @keyframes pulse-text { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.8; } 100% { transform: scale(1); opacity: 1; } }
+        .pulse { animation: pulse-text 2s infinite; }
+        @keyframes error-shake { 0%, 100% { transform: translateX(0); background-color: #1f2937; border-color: #4b5563; } 20%, 60% { transform: translateX(-5px); background-color: #7f1d1d; border-color: #ef4444; } 40%, 80% { transform: translateX(5px); background-color: #7f1d1d; border-color: #ef4444; } }
+        .error-shake { animation: error-shake 0.4s ease-in-out; }
+        #game-ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+        .hud-panel { pointer-events: auto; background: rgba(0,0,0,0.75); border: 2px solid #4a5568; border-radius: 8px; padding: 8px 12px; }
+        .shop-item { cursor: pointer; transition: all 0.2s; border: 2px solid transparent; position: relative; }
+        .shop-item:hover { transform: translateY(-2px); background: rgba(255,255,255,0.1); }
+        .shop-item.selected { border-color: #48bb78; background: rgba(72, 187, 120, 0.2); }
+        .shop-item.disabled { opacity: 0.4; filter: grayscale(100%); cursor: not-allowed; }
+        #screen-waveclear { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: rgba(0, 0, 0, 0.85); z-index: 20; backdrop-filter: blur(8px); }
+        ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background: #2d3748; border-radius: 4px; } ::-webkit-scrollbar-thumb { background: #4a5568; border-radius: 4px; } ::-webkit-scrollbar-thumb:hover { background: #718096; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="screen-menu" class="screen bg-gray-900 bg-opacity-95 z-50">
+    <div class="absolute top-4 right-4 text-gray-500 font-bold pixel-font text-xs">VERSION 2.6 (GLOBAL MULTIPLAYER)</div>
+    <h1 class="pixel-font text-4xl md:text-6xl text-green-500 mb-2 drop-shadow-[0_0_15px_rgba(34,197,94,0.6)] text-center leading-tight">TYPING<br><span class="text-white text-3xl md:text-5xl">ZOMBIE DEFENSE</span></h1>
+    
+    <div class="bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-700 mt-6">
+        <div id="top3-container" class="mb-6 bg-gray-900 border border-yellow-500/50 rounded-lg p-4 text-center shadow-lg">
+            <h3 class="text-yellow-400 font-bold mb-3 pixel-font text-xs tracking-wider">🏆 HALL OF FAME 🏆</h3>
+            <div id="top3-list" class="text-sm space-y-2 text-gray-300 font-bold"><div class="animate-pulse">Loading top players...</div></div>
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-gray-300 text-sm font-bold mb-2 uppercase tracking-wide">ชื่อผู้เล่น (Player Name)</label>
+            <input type="text" id="input-player-name" class="w-full bg-gray-700 text-white border border-gray-600 rounded py-3 px-4 leading-tight focus:outline-none focus:bg-gray-600 focus:border-green-500 transition font-bold text-center" placeholder="ใส่ชื่อของคุณ" maxlength="15">
+        </div>
+
+        <div class="mb-8">
+            <label class="block text-gray-300 text-sm font-bold mb-3 uppercase tracking-wide text-center">เลือกภาษา (Language)</label>
+            <div class="flex justify-center gap-4">
+                <label class="inline-flex items-center cursor-pointer">
+                    <input type="radio" name="lang" value="en" class="form-radio text-green-500 h-5 w-5" checked>
+                    <span class="ml-2 text-white font-bold">English</span>
+                </label>
+                <label class="inline-flex items-center cursor-pointer">
+                    <input type="radio" name="lang" value="th" class="form-radio text-green-500 h-5 w-5">
+                    <span class="ml-2 text-white font-bold">ไทย</span>
+                </label>
+            </div>
+        </div>
+
+        <button id="btn-start" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 px-8 rounded shadow-lg transition pixel-font text-sm pulse mb-4">START GAME</button>
+        <button id="btn-show-leaderboard" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded shadow-lg transition pixel-font text-xs mb-4">LEADERBOARD</button>
+        <button id="btn-show-tutorial-menu" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3 px-8 rounded shadow-lg transition pixel-font text-xs">HOW TO PLAY</button>
+    </div>
+</div>
+
+<div id="screen-leaderboard" class="screen hidden bg-gray-900 bg-opacity-95 z-50">
+    <h2 class="pixel-font text-3xl md:text-4xl text-yellow-400 mb-8 drop-shadow-[0_0_10px_rgba(250,204,21,0.6)]">GLOBAL LEADERBOARD (TOP 20)</h2>
+    <div class="bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl border border-gray-700 overflow-hidden flex flex-col h-[60vh]">
+        <div class="flex justify-between items-center py-3 px-4 bg-gray-700 text-gray-300 font-bold text-sm uppercase tracking-wide">
+            <span class="w-12 text-center">Rank</span>
+            <span class="flex-1">Player</span>
+            <span class="w-24 text-center">Wave</span>
+            <span class="w-32 text-right">Score</span>
+        </div>
+        <div id="leaderboard-list" class="flex-1 overflow-y-auto"></div>
+    </div>
+    <button id="btn-close-leaderboard" class="mt-8 bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded shadow-lg transition pixel-font text-sm">BACK TO MENU</button>
+</div>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="game-ui" class="hidden flex flex-col justify-between p-4 relative">
+        <div id="focus-typing-container" class="hidden absolute top-14 left-1/2 transform -translate-x-1/2 pointer-events-none z-50 transition-opacity duration-200">
+            <div class="bg-gray-900 bg-opacity-90 border-2 border-green-500 rounded-xl px-6 py-2 shadow-[0_0_15px_rgba(34,197,94,0.6)] text-center flex flex-col items-center min-w-[200px]">
+                <span class="text-[10px] text-green-400 font-bold mb-1 uppercase tracking-widest animate-pulse">🎯 TARGET LOCKED</span>
+                <div class="text-3xl md:text-4xl font-black pixel-font tracking-wider">
+                    <span id="focus-typed" class="text-green-500"></span><span id="focus-remaining" class="text-white drop-shadow-md"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="warning-banner" class="hidden absolute top-36 left-1/2 transform -translate-x-1/2 bg-red-600 text-white font-bold px-6 py-3 rounded-lg shadow-[0_0_15px_rgba(220,38,38,0.8)] z-50 text-center animate-pulse border-2 border-red-300">
+            ใช้ตัวละครเต็มจำนวนสูงสุดแล้ว กรุณาอัปเกรดหรือขายตัวละครเดิมทิ้ง
+        </div>
+
+        <div class="flex justify-between w-full max-w-[1400px] mx-auto items-start">
+            <div class="hud-panel flex flex-col gap-1 items-start min-w-[180px] relative">
+                <div class="flex gap-4 text-lg font-bold items-center w-full">
+                    <div class="text-red-400">❤️ <span id="hud-lives">3</span>/<span id="hud-max-lives">4</span></div>
+                    <div class="text-yellow-400">⭐ <span id="hud-score">0</span></div>
+                </div>
+                <div class="flex gap-4 items-center w-full mt-1 border-t border-gray-600 pt-1">
+                    <div id="hud-wave-container" class="text-blue-400 text-lg font-bold">🌊 Wave: <span id="hud-wave">1</span></div>
+                    <div class="text-green-300 text-sm font-bold tracking-widest flex flex-col">
+                        <span>🧟 <span id="hud-zombies-left">0/0</span></span>
+                        <span id="boss-alert" class="hidden text-red-500 animate-pulse text-xs font-bold mt-1">⚠️ BOSS INCOMING!</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <div id="unit-limit-container" class="hud-panel flex flex-col text-center px-4 relative transition-colors duration-300">
+                    <span class="text-gray-300 text-[10px] uppercase font-bold tracking-widest mb-1">จำนวนตัวละครที่ใช้ได้</span>
+                    <div class="flex items-center justify-center gap-3">
+                        <span class="text-2xl font-bold text-white"><span id="current-units" class="text-yellow-400">0</span>/<span id="max-units">10</span></span>
+                        <button id="btn-unlock-cap" class="hidden bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-1 px-2 rounded text-xs items-center shadow-[0_0_10px_rgba(234,179,8,0.5)] border border-yellow-400 transition-transform hover:scale-105 active:scale-95">
+                            🔒 <span id="unlock-count">5</span> ($<span id="unlock-cost">100</span>)
+                        </button>
+                    </div>
+                </div>
+
+                <div id="relo-hud" class="hidden hud-panel flex flex-col justify-center items-center px-6 border border-yellow-500 bg-yellow-900/60 shadow-[0_0_15px_rgba(234,179,8,0.4)]">
+                     <span class="text-yellow-400 text-[11px] uppercase font-bold tracking-widest mb-1">จัดการตัวละคร</span>
+                     <div class="text-white text-sm font-bold flex gap-4">
+                         <div class="text-blue-300">🔧 ย้าย: <span id="relo-count-text" class="text-white text-lg">3/3</span></div>
+                         <div class="text-red-400">ขาย: <span id="relo-sell-text" class="text-white text-lg">-</span></div>
+                     </div>
+                </div>
+            </div>
+
+            <div class="hud-panel flex gap-4 items-center">
+                <div class="text-green-400 text-2xl font-bold pt-1 drop-shadow-[0_0_5px_rgba(72,187,120,0.8)]">💰 <span id="hud-money">60</span></div>
+                <button id="btn-pause" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded font-bold transition text-sm">PAUSE</button>
+            </div>
+        </div>
+
+        <div class="w-full max-w-[1400px] mx-auto flex justify-center pb-2">
+            <div class="hud-panel flex flex-wrap gap-2 relative justify-center">
+                <div class="text-gray-300 text-xs absolute -top-5 left-2 bg-gray-800 px-2 py-1 rounded">
+                    ซื้อใหม่หรืออัปเกรดทับตัวเดิม / ขวาหมุนทิศ / คลิกรวบตัวย้าย / ค้าง 3 วิขายทิ้ง 
+                </div>
+                
+                <div class="grid grid-cols-5 md:grid-cols-10 gap-2">
+                    <div id="shop-firefighter" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50">
+                        <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg">🧑‍🚒</div>
+                        <span class="text-[11px] font-bold text-center">ดับเพลิง</span>
+                        <span class="text-yellow-400 text-xs font-bold">$50</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">ดันถอยหลัง/เปียก</span>
+                    </div>
+                    <div id="shop-grenadier" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50">
+                        <div class="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg">🧨</div>
+                        <span class="text-[11px] font-bold text-center">ปาระเบิด</span>
+                        <span class="text-yellow-400 text-xs font-bold">$120</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">เผาอักษร(15วิ)</span>
+                    </div>
+                    <div id="shop-flashbang" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50">
+                        <div class="w-10 h-10 bg-yellow-200 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg border border-white">💡</div>
+                        <span class="text-[11px] font-bold text-center">ระเบิดแฟลช</span>
+                        <span class="text-yellow-400 text-xs font-bold">$150</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">สตั้น4วิ(20วิ)</span>
+                    </div>
+                    <div id="shop-shooter" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50">
+                        <div class="w-10 h-10 bg-green-700 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg">🔫</div>
+                        <span class="text-[11px] font-bold text-center">นักแม่นปืน</span>
+                        <span class="text-yellow-400 text-xs font-bold">$130</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">ยิง(อัปเกรด)</span>
+                    </div>
+                    <div id="shop-support" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50 border border-emerald-500/30">
+                        <div class="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg">📡</div>
+                        <span class="text-[11px] font-bold text-center">ซัพพอร์ต</span>
+                        <span class="text-yellow-400 text-xs font-bold">$200</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">-CD/บัฟเพื่อน</span>
+                    </div>
+                    <div id="shop-repeater" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50 border border-emerald-500/30">
+                        <div class="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg border border-emerald-400">🗼</div>
+                        <span class="text-[11px] font-bold text-center">เสาสัญญาณ</span>
+                        <span class="text-yellow-400 text-xs font-bold">$100</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">ลูกโซ่ขยายสัญญาณ</span>
+                    </div>
+                    <div id="shop-swordsman" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50">
+                        <div class="w-10 h-10 bg-gray-500 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg">⚔️</div>
+                        <span class="text-[11px] font-bold text-center">นักดาบ</span>
+                        <span class="text-yellow-400 text-xs font-bold">$160</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">ฟันหมู่(อัปเกรด)</span>
+                    </div>
+                    <div id="shop-doctor" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50 relative">
+                        <div id="limit-doctor" class="absolute -top-2 -right-2 bg-blue-600 text-white text-[10px] px-1 rounded-full border border-blue-400">0/1</div>
+                        <div class="w-10 h-10 bg-pink-500 rounded-full flex items-center justify-center text-xl mb-1 shadow-lg">👩‍⚕️</div>
+                        <span class="text-[11px] font-bold text-center transition-colors" id="shop-doctor-name">คุณหมอ</span>
+                        <span class="text-yellow-400 text-xs font-bold">$200</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">ฮีล/เงิน(อัปเกรด)</span>
+                    </div>
+                    <div id="shop-fence" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50 border border-yellow-500/30">
+                        <div class="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center text-xl mb-1 shadow-[0_0_15px_rgba(234,179,8,0.6)]">⚡</div>
+                        <span class="text-[11px] font-bold text-center">รั้วไฟฟ้า</span>
+                        <span class="text-yellow-400 text-xs font-bold">$180</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">ช็อตสโลว์(วางเฉียงได้)</span>
+                    </div>
+                    <div id="shop-sniper" class="shop-item flex flex-col items-center p-2 rounded w-[85px] bg-gray-800 bg-opacity-50 border border-purple-500/50 relative">
+                        <div id="limit-sniper" class="absolute -top-2 -right-2 bg-blue-600 text-white text-[10px] px-1 rounded-full border border-blue-400">0/3</div>
+                        <div class="w-10 h-10 bg-purple-700 rounded-full flex items-center justify-center text-xl mb-1 shadow-[0_0_15px_rgba(168,85,247,0.6)]">🎯</div>
+                        <span class="text-[11px] font-bold text-center">สไนเปอร์</span>
+                        <span class="text-yellow-400 text-xs font-bold">$200</span>
+                        <span class="text-gray-400 text-[9px] text-center mt-1 leading-tight">ยิงไกลครึ่งจอ</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-waveclear" class="screen hidden">
+        <h2 id="wc-title" class="pixel-font text-4xl text-green-400 mb-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">WAVE COMPLETE!</h2>
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl justify-center items-stretch mb-8 px-4">
+            <div class="bg-gray-800 p-6 rounded-lg shadow-xl flex-1 border border-gray-700 flex flex-col justify-center text-center">
+                <h3 class="text-2xl text-white font-bold mb-4">Wave <span id="wc-wave"></span> Summary</h3>
+                <p class="text-xl text-yellow-400 mb-2">Wave Score: +<span id="wc-score"></span></p>
+                <p class="text-lg text-green-400 mb-2">Wave Bonus: +<span id="wc-bonus"></span> 💰</p>
+                <p class="text-gray-400 mt-2 border-t border-gray-600 pt-2">Total Score: <span id="wc-total-score"></span></p>
+            </div>
+            <div class="bg-blue-900 border-2 border-blue-400 p-6 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.5)] flex-1 flex flex-col items-center text-center relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 text-6xl opacity-20" id="wc-tip-icon-bg">💡</div>
+                <h4 class="text-yellow-300 font-bold text-xl mb-3 pixel-font tracking-wider z-10 shadow-black drop-shadow-md">TIPS & TRICKS</h4>
+                <div class="text-white text-lg font-medium leading-relaxed z-10 flex-1 flex flex-col justify-center">
+                    <div id="wc-tip-icon" class="text-4xl mb-2"></div>
+                    <p id="wc-tip-text">เคล็ดลับเกม</p>
+                </div>
+            </div>
+        </div>
+        <button id="btn-next-wave" class="bg-green-600 hover:bg-green-500 text-white font-bold py-4 px-10 rounded shadow-[0_0_15px_rgba(34,197,94,0.6)] transition pixel-font text-lg pulse">
+            START NEXT WAVE
+        </button>
+    </div>
+
+    <div id="screen-pause" class="screen hidden bg-black bg-opacity-70">
+        <h2 class="pixel-font text-4xl text-white mb-8">PAUSED</h2>
+        <div class="flex gap-4">
+            <button id="btn-resume" class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded transition pixel-font text-sm">RESUME</button>
+            <button id="btn-show-tutorial-pause" class="bg-orange-600 hover:bg-orange-500 text-white font-bold py-3 px-8 rounded transition pixel-font text-sm">HOW TO PLAY</button>
+            <button id="btn-quit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-8 rounded transition pixel-font text-sm">QUIT</button>
+        </div>
+    </div>
+
+    <div id="screen-tutorial" class="screen hidden bg-gray-900 bg-opacity-95 z-50">
+        <h2 class="pixel-font text-3xl md:text-4xl text-blue-400 mb-6 drop-shadow-[0_0_10px_rgba(59,130,246,0.6)]">HOW TO PLAY (V2.6)</h2>
+        <div class="bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl border border-gray-700 overflow-y-auto h-[75vh] p-6 text-gray-300">
+            <h3 class="text-xl font-bold text-white mb-2">🎯 วิธีการเล่น (Basics)</h3>
+            <ul class="list-disc pl-6 mb-6 text-sm space-y-1">
+                <li>พิมพ์ตัวอักษรให้ตรงกับคำบนหัวซอมบี้ เพื่อกำจัดมัน <span class="text-yellow-400">(เมื่อพิมพ์ฆ่าสำเร็จจะได้เหรียญดรอป!)</span></li>
+                <li>คลิกซ้ายที่ซอมบี้เพื่อล็อคเป้าหมายได้ / ซอมบี้หมวก การันตีดรอปเหรียญเพิ่ม 2 เหรียญเสมอ</li>
+                <li>ทุกๆ 5 Wave จะเป็น <span class="text-yellow-400 font-bold">BONUS WAVE</span> ดรอปเหรียญสูงสุด 100%!</li>
+                <li>เวฟถัดจาก Bonus Wave จะมีโอกาสเจอ **บอสซอมบี้** หลากหลายชนิด! และหลังด่าน 6 จะเจอบอส 1 ตัวแทบทุกด่าน</li>
+            </ul>
+            <h3 class="text-xl font-bold text-white mb-2">🤝 การอัปเกรด & การจัดการ</h3>
+            <ul class="list-disc pl-6 mb-6 text-sm space-y-1">
+                <li><strong>ระบบอัปเกรด (ปืน, ดาบ):</strong> ซื้อตัวละครเดิมไปวางทับตัวเดิมในแผนที่ จะเป็นการอัปเกรดขั้น (สูงสุดขั้น 3)</li>
+                <li><strong>ระบบอัปเกรด (คุณหมอ):</strong> เมื่อวางคุณหมอลงแผนที่ 1 ตัวแล้ว สามารถกดปุ่มที่ร้านค้าเพื่อจ่ายเงิน "อัปเกรดหมอ" ได้เลยโดยไม่ต้องลากไปทับ</li>
+                <li><strong>ระบบจำกัดจำนวน:</strong> ตัวละครทั่วไปมีจำกัดจำนวนรวม เริ่มที่ 10 สามารถปลดล็อกได้ด้วยแม่กุญแจหลังด่าน Bonus / คุณหมอวางได้ 1 ตัว / สไนเปอร์ 3 ตัว</li>
+            </ul>
+            <h3 class="text-xl font-bold text-white mb-2">🤝 ตัวละครผู้ช่วย (Helpers)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3"><div class="text-2xl">🧑‍🚒</div><div><strong>นักดับเพลิง ($50)</strong><br>ดันถอยหลังและทำให้ <span class="text-blue-300 font-bold">เปียกน้ำ (5วิ) สโลว์ 20% ซ้อนทับกันได้</span><br><span class="text-emerald-300">ซัพบัฟ: ฉีดพร้อมกัน 2 ตัว</span></div></div>
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3"><div class="text-2xl">🧨</div><div><strong>คนปาระเบิด ($120)</strong><br>เผาตัวอักษรซอมบี้ (CD: 15วิ) <br><span class="text-orange-300">ตีตัวเปียก: ลดตัวอักษรเพิ่ม +1</span></div></div>
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3 border border-yellow-500/50"><div class="text-2xl">⚡</div><div><strong>รั้วไฟฟ้า ($180)</strong><br>คลิกขวาเพื่อวางแนวเฉียงได้! ช็อต Slow 75% 8วิ <br><span class="text-yellow-300">โดนตัวเปียก: สตั้นและลด 1 อักษร!</span> <span class="text-emerald-300">ซัพบัฟ: ช็อตนานขึ้นเป็น 10วิ</span></div></div>
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3"><div class="text-2xl">💡</div><div><strong>ระเบิดแฟลช ($150)</strong><br>สตั้นวงกว้าง 4 วิ (CD: 20 วิ)</div></div>
+                
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3 border border-emerald-500/50"><div class="text-2xl">📡</div><div><strong>ซัพพอร์ต ($200)</strong><br>ปล่อยคลื่นแจกบัฟ และลด CD ให้เพื่อนรอบๆ<br><span class="text-yellow-300">เป็นจุดศูนย์กลางของสัญญาณเพื่อสั่งงานเสาอากาศ</span></div></div>
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3 border border-emerald-500/50"><div class="text-2xl">🗼</div><div><strong>เสาสัญญาณ ($100)</strong><br>จะทำงานต่อเมื่อได้รับคลื่นลูกโซ่จากซัพพอร์ตหรือเสาอื่นเท่านั้น ช่วยส่งต่อสัญญาณบัฟให้ไปได้ไกลขึ้น</div></div>
+                
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3"><div class="text-2xl">🔫</div><div><strong>นักแม่นปืน ($130) *อัปเกรดได้</strong><br>ขั้น2: กระสุน+1/โหลดไวขึ้น ขั้น3: กระสุน+2/ระยะ+1 <br><span class="text-emerald-300">ซัพบัฟ: ตีผลักถอย 3 ช่อง + Slow 30%</span></div></div>
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3"><div class="text-2xl">⚔️</div><div><strong>นักดาบ ($160) *อัปเกรดได้</strong><br>ขั้น2: ฟัน 2 ทีติด ขั้น3: ฟัน 3 ทีติด <br><span class="text-emerald-300">ซัพบัฟ: ตีผลักถอย 3 ช่อง + Slow 30%</span></div></div>
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3"><div class="text-2xl">👩‍⚕️</div><div><strong>คุณหมอ ($200) *อัปเกรดโดยคลิกที่ร้านค้า</strong><br>ขั้น2: CD 70วิ/เงิน 40-50 ขั้น3: CD 60วิ/เงิน 50 <br><span class="text-emerald-300">ซัพบัฟ: ฮีลได้โบนัส +30 เสมอ และปลด Max หัวใจเป็น 5!</span></div></div>
+                <div class="bg-gray-700 p-3 rounded flex items-center gap-3 border border-purple-500/50 md:col-span-1"><div class="text-2xl">🎯</div><div><strong>สไนเปอร์ ($200) (Max 3 ตัว)</strong><br>ยิงไกล ถ้ายิงไม่ตาย <span class="text-red-400">เลือดไหล (Slow 50% ถาวร!)</span> ฆ่าตาย <strong>ดรอปเงินสูงสุด!</strong> <br><span class="text-emerald-300">ถ้าวางใกล้ซัพพอร์ต/เสา จะได้กระสุนเป็น 5 นัด และผลักถอย 5 ช่อง!</span></div></div>
+            </div>
+        </div>
+        <button id="btn-close-tutorial" class="mt-8 bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded shadow-lg transition pixel-font text-sm">BACK</button>
+    </div>
+
+    <div id="screen-gameover" class="screen hidden">
+        <h1 class="pixel-font text-5xl text-red-600 mb-2 drop-shadow-[0_0_10px_rgba(220,38,38,0.8)]">GAME OVER</h1>
+        <p class="text-xl text-gray-300 mb-6">ซอมบี้บุกเข้าบ้านคุณแล้ว!</p>
+        <div class="bg-gray-800 p-6 rounded-lg text-center mb-8 border border-gray-700 shadow-xl">
+            <h3 class="text-gray-400 mb-2">Final Stats for <span id="go-name" class="text-white font-bold"></span></h3>
+            <div class="flex justify-center gap-8 text-2xl font-bold">
+                <div><span class="text-blue-400">Wave:</span> <span id="go-wave" class="text-white"></span></div>
+                <div><span class="text-yellow-400">Score:</span> <span id="go-score" class="text-white"></span></div>
+            </div>
+            <div id="save-status" class="mt-4 text-sm text-green-400 h-5"></div>
+        </div>
+        <div class="flex gap-4">
+            <button id="btn-restart" class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded transition pixel-font text-sm">PLAY AGAIN</button>
+            <button id="btn-menu" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded transition pixel-font text-sm">MAIN MENU</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// HARDCODED GLOBAL ONLINE DB IDENTIFIER
+const appId = 'typing-zombie-v2.6-global-online';
+let firebaseConfig = null;
+try {
+    let rawConfig = null;
+    if (typeof window !== 'undefined' && window.__firebase_config) rawConfig = window.__firebase_config;
+    else if (typeof __firebase_config !== 'undefined') rawConfig = __firebase_config;
+    if (rawConfig) firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+} catch(e) {}
+
+let initialToken = null;
+try {
+    if (typeof window !== 'undefined' && window.__initial_auth_token) initialToken = window.__initial_auth_token;
+    else if (typeof __initial_auth_token !== 'undefined') initialToken = __initial_auth_token;
+} catch(e) {}
+
+const LOCAL_STORAGE_KEY = 'typing_zombie_v26_scores';
+window.db = null; window.auth = null;
+
+if (firebaseConfig) {
+    try {
+        const app = initializeApp(firebaseConfig);
+        window.auth = getAuth(app);
+        window.db = getFirestore(app);
+        setTimeout(loadTop3, 1000); 
+    } catch (e) { loadTop3(); }
+} else { loadTop3(); }
+
+async function ensureAuth() {
+    if (!window.auth) return false;
+    if (window.auth.currentUser) return true;
+    try {
+        if (initialToken) await signInWithCustomToken(window.auth, initialToken);
+        else await signInAnonymously(window.auth);
+        return true;
+    } catch (e) { return false; }
+}
+
+function getLocalScores() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '[]'); } 
+    catch(e) { return []; }
+}
+function saveLocalScore(scoreData) {
+    let scores = getLocalScores();
+    scores.push(scoreData);
+    scores.sort((a,b) => b.score - a.score);
+    scores = scores.slice(0, 20);
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(scores));
+}
+
+const WORDS = {
+    en: {
+        short: ["CAT", "DOG", "ANT", "BAT", "RAT", "PIG", "COW", "FOX", "BUG", "RUN", "EAT", "SIT", "BOX", "CAR", "SUN", "HAT", "MAP", "PEN", "CUP", "KEY", "GUN"], 
+        medium: ["BITE", "BONE", "COLD", "DARK", "DEAD", "EVIL", "FEAR", "GORE", "HELL", "KILL"], 
+        long: ["INFECTION", "APOCALYPSE", "GRAVEYARD", "NIGHTMARE", "SURVIVAL", "EPIDEMIC", "MONSTER", "SKELETON", "CEMETERY", "DARKNESS", "HORRIBLE"]
+    },
+    th: {
+        short: ["แมว", "หมา", "นก", "หมู", "วัว", "ลิง", "งู", "มด", "วิ่ง", "เดิน", "กิน", "นอน", "ตี", "รถ", "แดด"], 
+        medium: ["เลือด", "เนื้อ", "ตาย", "หลุม", "ผี", "กระดูก", "กะโหลก", "ตกใจ"], 
+        long: ["การติดเชื้อ", "วันสิ้นโลก", "ป่าช้า", "ฝันร้าย", "เอาชีวิตรอด", "โรคระบาด", "สัตว์ประหลาด", "ความมืดมิด", "สยดสยอง"]
+    }
+};
+
+const TIPS = [
+    { icon: "💧⚡", text: "นักดับเพลิงทำซอมบี้ 'เปียกน้ำ' (5วิ)! เดินช้าลง 20% ทับซ้อนสโลว์อื่นได้ หากเดินชน รั้วไฟฟ้า จะโดนช็อตสตั้นและลด 1 อักษรทันที!" },
+    { icon: "💧🔥", text: "ซอมบี้ที่ 'เปียกน้ำ' หากโดน คนปาระเบิดไฟ โจมตี จะระเหยเป็นไอน้ำ และลดอักษรเพิ่มให้อีก 1 ตัว!" },
+    { icon: "📡", text: "หน่วยซัพพอร์ต จะแจกบัฟ! นักแม่นปืนและนักดาบจะตีผลักถอยหลัง+Slow 30% ได้! และคุณหมอจะแจกเงินเยอะขึ้นพร้อมเพิ่ม Max หัวใจเป็น 5!" },
+    { icon: "🗼", text: "เสาสัญญาณทำงานแบบ Access Point! หากชิ่งคลื่นต่อจากซัพพอร์ตได้ จะส่งผลบัฟต่อเป็นทอดๆ ได้ไกลไร้ขีดจำกัด! (ต้องคำนวณระยะให้ดี)" },
+    { icon: "🌟", text: "ทุกๆ 5 Wave จะเข้าสู่ BONUS WAVE! ซอมบี้จะตัวใหญ่ทั้งหมด แต่จะดรอปเงินจำนวนสูงสุดให้เต็มๆ 100% เสมอไม่ว่าจะตายด้วยวิธีใด!" },
+    { icon: "⬆️", text: "รู้หรือไม่? คุณสามารถอัปเกรด นักแม่นปืน, นักดาบ โดยซื้อตัวเดิมวางทับ ส่วน 'คุณหมอ' แค่กดคลิกที่ไอคอนร้านค้าก็อัปเกรดได้เลย!" },
+    { icon: "🔧", text: "ย้ายตำแหน่งได้ 3 ครั้งต่อ Wave! (คลิก 1 ทีที่ตัวละครเพื่อตรวจสอบ) หากโควต้าหมด ต้องกดค้าง 3 วิเพื่อขายทิ้ง แล้วค่อยซื้อใหม่เพื่อย้ายจุด" },
+    { icon: "⚡", text: "รั้วไฟฟ้า สามารถวางแนวเฉียงได้! (คลิกขวาตอนเลือกซื้อ) ซอมบี้จะโดนสโลว์ 75% และหากรับคลื่นจากซัพพอร์ต รั้วจะทำงานนานขึ้นเป็น 10 วิ!" },
+    { icon: "💀", text: "ระวังบอสหมอผี (Shaman)! เขาสามารถกางอาณาเขต 3x3 ช่อง บัฟความเร็วเดิน แถมยังลดคูลดาวน์ให้บอสตัวอื่นรอบๆ ได้ถึง 5 วินาที!" },
+    { icon: "🔒", text: "ปลดล็อคจำนวนตัวละครสูงสุดได้ด้วยการกดรูปแม่กุญแจด้านบน (ใช้ 100 เหรียญ) ปลดได้ถึง 30 ตัว! และถ้าทะลุด่าน 40 จะมีกุญแจพิเศษให้ซื้อเพื่อทะลุถึง 40 ตัว!" }
+];
+
+const GRID_SIZE = 50; const MAP_COLS = 20; const MAP_ROWS = 12;
+const GAME_WIDTH = MAP_COLS * GRID_SIZE; const GAME_HEIGHT = MAP_ROWS * GRID_SIZE;
+const PATH = [
+    {c: 0, r: 2}, {c: 1, r: 2}, {c: 2, r: 2}, {c: 3, r: 2}, {c: 4, r: 2}, {c: 4, r: 3}, {c: 4, r: 4}, {c: 4, r: 5}, {c: 4, r: 6},
+    {c: 4, r: 7}, {c: 4, r: 8}, {c: 5, r: 8}, {c: 6, r: 8}, {c: 7, r: 8}, {c: 8, r: 8}, {c: 9, r: 8}, {c: 10, r: 8}, {c: 11, r: 8},
+    {c: 12, r: 8}, {c: 12, r: 7}, {c: 12, r: 6}, {c: 12, r: 5}, {c: 12, r: 4}, {c: 13, r: 4}, {c: 14, r: 4}, {c: 15, r: 4}, {c: 16, r: 4},
+    {c: 17, r: 4}, {c: 17, r: 5}, {c: 17, r: 6}, {c: 18, r: 6}, {c: 19, r: 6}
+];
+
+const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, GAMEOVER: 3 };
+let gameState = STATE.MENU; let previousState = STATE.MENU;
+let playerName = ""; let selectedLang = "en"; let currentWave = 1;
+let isBonusWave = false; let isBossWave = false; 
+let score = 0; let waveScore = 0; let totalZombiesInWave = 0; let money = 60; 
+let lives = 3; let currentMaxLives = 4; let lastTime = 0; let animationId;
+
+let globalMaxUnits = 10; let unlocksAvailable = 0;
+
+let zombies = []; let helpers = []; let particles = []; let projectiles = []; let texts = []; let targetedZombie = null;
+let bossesToSpawnQueue = []; let dogsToSpawn = 0; let normalZombiesRemaining = 0;
+
+let placingHelperType = null; let placingHelperRotation = 0; 
+let relocatingHelperObj = null; let isRelocatingHelper = false; 
+let pressingHelperIndex = -1; let pressTimer = 0; 
+
+const COSTS = { firefighter: 50, grenadier: 120, flashbang: 150, shooter: 130, support: 200, repeater: 100, swordsman: 160, doctor: 200, fence: 180, sniper: 200 };
+
+let mouseGridX = 0; let mouseGridY = 0;
+
+function checkBuffed(targetObj) {
+    if (targetObj.type === 'support') return false; 
+    let activeNodes = helpers.filter(h => h.type === 'support');
+    let repeaters = helpers.filter(h => h.type === 'repeater');
+    let changed = true;
+    while(changed) {
+        changed = false;
+        for (let i = repeaters.length - 1; i >= 0; i--) {
+            let r = repeaters[i];
+            let isPowered = activeNodes.some(node => Math.sqrt((node.x - r.x)**2 + (node.y - r.y)**2) <= node.range * GRID_SIZE);
+            if (isPowered) { activeNodes.push(r); repeaters.splice(i, 1); changed = true; }
+        }
+    }
+    if (targetObj.type === 'repeater') return activeNodes.includes(targetObj);
+    for (let node of activeNodes) { if (Math.sqrt((node.x - targetObj.x)**2 + (node.y - targetObj.y)**2) <= node.range * GRID_SIZE) return true; }
+    return false;
+}
+
+function propagateWave(startNode) {
+    let visited = new Set(); let queue = [startNode];
+    while(queue.length > 0) {
+        let node = queue.shift(); visited.add(node);
+        createParticles(node.x, node.y, '#10b981', 'wave'); 
+        helpers.forEach(h => {
+            if (h.type !== 'support' && h.type !== 'repeater') {
+                if (Math.sqrt((h.x - node.x)**2 + (h.y - node.y)**2) <= node.range * GRID_SIZE && h.stunTimer <= 0) {
+                    h.timer = Math.min(h.cooldown, h.timer + 3); createFloatingText("-3s", h.x, h.y - 20, '#10b981');
+                }
+            }
+        });
+        helpers.filter(h => h.type === 'repeater' && !visited.has(h)).forEach(r => {
+            if (Math.sqrt((r.x - node.x)**2 + (r.y - node.y)**2) <= node.range * GRID_SIZE && r.timer >= r.cooldown && r.stunTimer <= 0) {
+                r.timer = 0; visited.add(r); queue.push(r); 
+            }
+        });
+    }
+}
+
+const canvas = document.getElementById('gameCanvas'); const ctx = canvas.getContext('2d');
+canvas.width = GAME_WIDTH; canvas.height = GAME_HEIGHT;
+const screens = { menu: document.getElementById('screen-menu'), ui: document.getElementById('game-ui'), pause: document.getElementById('screen-pause'), gameover: document.getElementById('screen-gameover'), leaderboard: document.getElementById('screen-leaderboard'), waveclear: document.getElementById('screen-waveclear'), tutorial: document.getElementById('screen-tutorial') };
+
+function getPosFromPathIndex(index) {
+    if (index >= PATH.length) index = PATH.length - 1; if (index < 0) index = 0;
+    const floorIndex = Math.floor(index); const p1 = PATH[floorIndex];
+    if (floorIndex === index || floorIndex >= PATH.length - 1) return { x: p1.c * GRID_SIZE + GRID_SIZE/2, y: p1.r * GRID_SIZE + GRID_SIZE/2 };
+    const p2 = PATH[floorIndex + 1]; const fraction = index - floorIndex;
+    return { x: (p1.c + (p2.c - p1.c) * fraction) * GRID_SIZE + GRID_SIZE/2, y: (p1.r + (p2.r - p1.r) * fraction) * GRID_SIZE + GRID_SIZE/2 };
+}
+
+class Zombie {
+    constructor(wave, isFast = false, isBig = false, hasHat = false, bossType = null, isDog = false) {
+        this.pathIndex = 0; this.pos = getPosFromPathIndex(0);
+        let speedMultiplier = 1 + (wave * 0.02); this.baseSpeed = 0.5 * speedMultiplier; 
+        this.type = 'normal'; this.color = '#38a169'; this.radius = 18; this.bossType = bossType; this.isDog = isDog;
+        this.isUntargetable = false; this.abilityTimer = 0; this.auraTimer = 0;
+
+        this.hatsCount = 0;
+
+        if (this.bossType) {
+            this.isBoss = true;
+            if (this.bossType === 'fastbig') {
+                this.baseSpeed *= 2.4; this.color = '#744210'; this.radius = 30; this.word = this.getConstrainedWord(5, 7); 
+                hasHat = true; this.hatsCount = 2;
+            } else if (this.bossType === 'screamer') {
+                this.baseSpeed *= 0.6; this.color = '#9f7aea'; this.radius = 22; this.word = this.getConstrainedWord(4, 4); hasHat = false;
+            } else if (this.bossType === 'debuff') {
+                this.color = '#6b46c1'; this.radius = 20; this.word = this.getConstrainedWord(5, 5); hasHat = true;
+            } else if (this.bossType === 'invisible') {
+                this.baseSpeed *= 2.4; this.color = 'rgba(255, 255, 255, 0.85)'; this.radius = 16; this.word = this.getConstrainedWord(3, 3);
+                hasHat = Math.random() > 0.5; this.isUntargetable = true;
+            } else if (this.bossType === 'shaman') {
+                this.color = '#5f370e'; this.radius = 23; this.word = this.getConstrainedWord(4, 5); hasHat = true;
+            } else if (this.bossType === 'bomber') {
+                this.baseSpeed *= 0.8; this.color = '#ed8936'; this.radius = 22; this.word = this.getConstrainedWord(3, 3); hasHat = true;
+            }
+        } else if (isDog) {
+            this.isBoss = false; this.type = 'dog'; this.baseSpeed *= 3.6; this.color = '#000000'; this.radius = 12;
+            this.word = this.getConstrainedWord(1, 2); hasHat = Math.random() < 0.4;
+        } else {
+            this.isBoss = false;
+            if (isFast) { this.type = 'fast'; this.baseSpeed *= 2.4; this.color = '#e53e3e'; this.radius = 14; this.word = this.getConstrainedWord(1, 3); } 
+            else if (isBig) { this.type = 'big'; this.baseSpeed *= 0.6; this.color = '#2c5282'; this.radius = 25; this.word = this.getConstrainedWord(5, 9); } 
+            else { this.word = this.getConstrainedWord(1, 4); }
+        }
+
+        this.hasHat = hasHat; this.hadHat = hasHat; 
+        if (hasHat) { 
+            if (this.hatsCount === 0) this.hatsCount = 1;
+            this.hatWord = this.bossType === 'fastbig' ? this.getConstrainedWord(3, 3) : this.getConstrainedWord(1, 3); 
+            this.currentWord = this.hatWord; this.hatColor = '#d69e2e'; 
+        } else { 
+            this.currentWord = this.word; 
+        }
+
+        this.typed = ""; this.isDead = false;
+        this.burnTimer = 0; this.burnDuration = 0; this.nextBurnTick = 0;
+        this.pushbackAmount = 0; this.frozenTimer = 0; this.fenceSlowTimer = 0; this.supportSlowTimer = 0; this.isBleeding = false; this.wetTimer = 0; 
+    }
+
+    getConstrainedWord(min, max) {
+        let pool = (max <= 3) ? WORDS[selectedLang].short : ((min >= 5) ? WORDS[selectedLang].long : WORDS[selectedLang].medium);
+        let attempts = 0; while (attempts < 50) { let word = pool[Math.floor(Math.random() * pool.length)]; if (word.length >= min && word.length <= max) return word; attempts++; }
+        return pool[Math.floor(Math.random() * pool.length)].substring(0, max);
+    }
+
+    update(dt) {
+        if (this.isDead) return;
+
+        // Check if inside any Shaman's active aura (3x3 grid)
+        let hasShamanBuff = false;
+        for (let sz of zombies) {
+            if (sz.bossType === 'shaman' && sz.auraTimer > 0 && !sz.isDead) {
+                if (Math.abs(sz.pos.x - this.pos.x) <= GRID_SIZE * 1.5 && Math.abs(sz.pos.y - this.pos.y) <= GRID_SIZE * 1.5) {
+                    hasShamanBuff = true; break;
+                }
+            }
+        }
+
+        if (this.pushbackAmount > 0) {
+            this.pathIndex -= 3 * dt; this.pushbackAmount -= 3 * dt; if (this.pushbackAmount <= 0) this.pushbackAmount = 0;
+        } else if (this.frozenTimer > 0) {
+            this.frozenTimer -= dt; 
+        } else {
+            let currentSpeed = this.baseSpeed * (hasShamanBuff ? 1.30 : 1.0);
+            if (this.fenceSlowTimer > 0) { this.fenceSlowTimer -= dt; currentSpeed *= 0.25; } 
+            if (this.supportSlowTimer > 0) { this.supportSlowTimer -= dt; currentSpeed *= 0.70; } 
+            if (this.isBleeding) currentSpeed *= 0.50; 
+            if (this.wetTimer > 0) currentSpeed *= 0.80; // Wet Slow 20%
+            this.pathIndex += currentSpeed * dt;
+        }
+        
+        if (this.wetTimer > 0) this.wetTimer -= dt;
+        if (this.pathIndex < 0) this.pathIndex = 0;
+        if (this.pathIndex >= PATH.length - 1) { this.isDead = true; loseLife(); return; }
+        this.pos = getPosFromPathIndex(this.pathIndex);
+
+        // Burn tick logic (1 char per second)
+        if (this.burnTimer > 0) {
+            this.burnTimer -= dt;
+            this.nextBurnTick -= dt;
+            if (this.nextBurnTick <= 0 && this.currentWord && this.currentWord.length > 0) {
+                this.nextBurnTick = 1.0; 
+                this.currentWord = this.currentWord.substring(0, this.currentWord.length - 1);
+                createFloatingText("Burn!", this.pos.x, this.pos.y, '#f6ad55');
+                if (this.currentWord.length === 0) this.handleWordCompletion('helper_burn'); 
+            }
+        }
+
+        if (this.isBoss && !this.frozenTimer) {
+            this.abilityTimer += dt;
+            if (this.bossType === 'screamer' && this.abilityTimer >= 25.0) {
+                this.abilityTimer = 0; createFloatingText("SCREAM!", this.pos.x, this.pos.y - 30, '#9f7aea'); createParticles(this.pos.x, this.pos.y, '#9f7aea');
+                let spawnCount = Math.floor(Math.random() * 2) + 2; 
+                for (let i = 0; i < spawnCount; i++) {
+                    let nz = new Zombie(currentWave, Math.random() > 0.5, false, false);
+                    nz.pathIndex = Math.max(0, this.pathIndex - 1.0 - (i*0.2)); zombies.push(nz);
+                }
+                updateUI();
+            } else if (this.bossType === 'debuff' && this.abilityTimer >= 15.0) {
+                this.abilityTimer = 0; createFloatingText("DEBUFF!", this.pos.x, this.pos.y - 30, '#6b46c1');
+                projectiles.push(new Projectile(this.pos.x, this.pos.y, null, 'purple_wave', 2.5));
+                helpers.forEach(h => { if (Math.sqrt((h.x - this.pos.x)**2 + (h.y - this.pos.y)**2) <= GRID_SIZE * 2.5) h.stunTimer = 5.0; });
+            } else if (this.bossType === 'bomber' && this.abilityTimer >= 15.0) {
+                this.abilityTimer = 0;
+                if (helpers.length > 0) {
+                    createFloatingText("BOMB!", this.pos.x, this.pos.y - 30, '#ed8936');
+                    let target = helpers[Math.floor(Math.random() * helpers.length)];
+                    projectiles.push(new Projectile(this.pos.x, this.pos.y, target, 'boss_bomb'));
+                }
+            } else if (this.bossType === 'shaman') {
+                if (this.auraTimer > 0) this.auraTimer -= dt;
+                if (this.abilityTimer >= 15.0) {
+                    this.abilityTimer = 0;
+                    this.auraTimer = 5.0; // Aura lasts 5s
+                    createFloatingText("AURA!", this.pos.x, this.pos.y - 30, '#5f370e');
+                    // CD Reduction for other bosses inside 3x3
+                    zombies.forEach(z => {
+                        if (z.isBoss && z !== this && !z.isDead) {
+                            if (Math.abs(z.pos.x - this.pos.x) <= GRID_SIZE * 1.5 && Math.abs(z.pos.y - this.pos.y) <= GRID_SIZE * 1.5) {
+                                 z.abilityTimer += 5.0; // Boosts their timer to trigger sooner
+                                 createFloatingText("-5s CD!", z.pos.x, z.pos.y - 20, '#e53e3e');
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    handleWordCompletion(killerType = 'player') {
+        if (this.hatsCount > 0) {
+            this.hatsCount--;
+            if (this.hatsCount > 0) {
+                this.hatWord = this.bossType === 'fastbig' ? this.getConstrainedWord(3, 3) : this.getConstrainedWord(1, 3);
+                this.currentWord = this.hatWord; this.typed = "";
+                createParticles(this.pos.x, this.pos.y - 20, this.hatColor); createFloatingText("Layer Broken!", this.pos.x, this.pos.y, '#fbd38d');
+            } else {
+                this.hasHat = false; this.currentWord = this.word; this.typed = "";
+                createParticles(this.pos.x, this.pos.y - 20, this.hatColor); createFloatingText("Hat Broken!", this.pos.x, this.pos.y, '#fbd38d');
+            }
+        } else {
+            this.isDead = true;
+            let points = this.isBoss ? 100 : (this.type === 'big' ? 50 : (this.type === 'fast' ? 30 : 20));
+            addScore(points); waveScore += points;
+            
+            let coinsToDrop = 0;
+            if (isBonusWave) { coinsToDrop = 5; if (this.hadHat) coinsToDrop += 2; } 
+            else if (this.isBoss) {
+                if (this.bossType === 'fastbig') coinsToDrop = Math.floor(Math.random() * 16) + 15; 
+                else if (this.bossType === 'screamer') coinsToDrop = Math.floor(Math.random() * 8) + 18; 
+                else if (this.bossType === 'debuff') coinsToDrop = Math.floor(Math.random() * 16) + 25; 
+                else if (this.bossType === 'invisible') coinsToDrop = Math.floor(Math.random() * 6) + 30; 
+                else if (this.bossType === 'shaman') coinsToDrop = Math.floor(Math.random() * 11) + 20; 
+                else if (this.bossType === 'bomber') coinsToDrop = Math.floor(Math.random() * 26) + 25; 
+            } else {
+                if (killerType === 'sniper') { // Max drop
+                    if (this.type === 'normal') coinsToDrop = 3; else if (this.type === 'fast') coinsToDrop = 3; else if (this.type === 'big') coinsToDrop = 5; else if (this.isDog) coinsToDrop = 7;
+                } else if (killerType.startsWith('helper')) { // Min drop
+                    if (this.type === 'normal') coinsToDrop = 1; else if (this.type === 'fast') coinsToDrop = 2; else if (this.type === 'big') coinsToDrop = 3; else if (this.isDog) coinsToDrop = 5;
+                } else { // Normal random
+                    if (this.type === 'normal') coinsToDrop = Math.floor(Math.random() * 3) + 1; 
+                    else if (this.type === 'fast') coinsToDrop = Math.floor(Math.random() * 2) + 2; 
+                    else if (this.type === 'big') coinsToDrop = Math.floor(Math.random() * 3) + 3;
+                    else if (this.isDog) coinsToDrop = Math.floor(Math.random() * 3) + 5;
+                }
+                if (this.hadHat) coinsToDrop += 2;
+            }
+            if (coinsToDrop > 0) { addMoney(coinsToDrop); createFloatingText(`+${coinsToDrop} 💰`, this.pos.x, this.pos.y - 10, '#f6e05e', true); }
+            createParticles(this.pos.x, this.pos.y, this.color); if (targetedZombie === this) targetedZombie = null;
+        }
+    }
+
+    typeChar(char) {
+        if (!this.currentWord || this.currentWord.length === 0) return false;
+        if (this.currentWord[0].toLowerCase() === char.toLowerCase()) {
+            this.typed += this.currentWord[0]; this.currentWord = this.currentWord.substring(1);
+            this.radius += 2; setTimeout(() => this.radius -= 2, 50); 
+            if (this.currentWord.length === 0) this.handleWordCompletion('player'); 
+            return true;
+        }
+        return false;
+    }
+
+    draw(ctx) {
+        if (this.isDead) return;
+        ctx.save(); ctx.translate(this.pos.x, this.pos.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, this.radius - 5, this.radius, this.radius/2, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = targetedZombie === this ? '#ecc94b' : (this.bossType === 'invisible' ? 'rgba(0,0,0,0.2)' : '#1a202c'); ctx.stroke();
+
+        ctx.fillStyle = (this.bossType === 'invisible') ? 'rgba(255,255,255,0.5)' : '#fff';
+        ctx.beginPath(); ctx.arc(-this.radius/3, -this.radius/4, this.radius/4, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(this.radius/3, -this.radius/4, this.radius/4, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = (this.bossType === 'invisible') ? 'rgba(229,62,62,0.5)' : '#e53e3e';
+        ctx.beginPath(); ctx.arc(-this.radius/3, -this.radius/4, this.radius/8, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(this.radius/3, -this.radius/4, this.radius/8, 0, Math.PI*2); ctx.fill();
+
+        if (this.frozenTimer > 0) { ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'; ctx.beginPath(); ctx.arc(0, 0, this.radius+4, 0, Math.PI*2); ctx.fill(); }
+        else {
+            if (this.fenceSlowTimer > 0) { ctx.fillStyle = 'rgba(234, 179, 8, 0.4)'; ctx.beginPath(); ctx.arc(0, 0, this.radius+2, 0, Math.PI*2); ctx.fill(); }
+            if (this.supportSlowTimer > 0) { ctx.fillStyle = 'rgba(16, 185, 129, 0.4)'; ctx.beginPath(); ctx.arc(0, 0, this.radius+4, 0, Math.PI*2); ctx.fill(); }
+            if (this.isBleeding) { ctx.fillStyle = 'rgba(220, 38, 38, 0.4)'; ctx.beginPath(); ctx.arc(0, 0, this.radius-4, 0, Math.PI*2); ctx.fill(); }
+            if (this.wetTimer > 0 && Math.floor(this.wetTimer * 5) % 2 === 0) { ctx.fillStyle = 'rgba(66, 153, 225, 0.5)'; ctx.beginPath(); ctx.arc(0, 0, this.radius+2, 0, Math.PI*2); ctx.fill(); }
+        }
+        if (this.hasHat) { 
+            ctx.fillStyle = this.hatColor; 
+            ctx.fillRect(-this.radius, -this.radius - 10, this.radius * 2, 12); 
+            ctx.fillRect(-this.radius - 5, -this.radius + 2, this.radius * 2 + 10, 4); 
+            if (this.hatsCount > 1) {
+                // 2nd layer hat
+                ctx.fillStyle = '#b7791f';
+                ctx.fillRect(-this.radius + 2, -this.radius - 22, this.radius * 2 - 4, 12);
+                ctx.fillRect(-this.radius - 3, -this.radius - 10, this.radius * 2 + 6, 4);
+            }
+        }
+        if (this.burnTimer > 0) { ctx.fillStyle = 'rgba(237, 137, 54, 0.6)'; ctx.beginPath(); ctx.arc(0, 0, this.radius + 5 + Math.random()*2, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+
+        ctx.font = 'bold 16px Kanit'; ctx.textAlign = 'center'; 
+        let wordYOffset = -this.radius - 15 - (this.hasHat ? (this.hatsCount > 1 ? 27 : 15) : 0);
+        let textWidth = ctx.measureText(this.typed + this.currentWord).width;
+        ctx.fillStyle = (this.bossType === 'invisible') ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.7)'; 
+        ctx.fillRect(this.pos.x - textWidth/2 - 4, this.pos.y + wordYOffset - 16, textWidth + 8, 22);
+        ctx.fillStyle = '#48bb78'; let typedWidth = ctx.measureText(this.typed).width; ctx.fillText(this.typed, this.pos.x - textWidth/2 + typedWidth/2, this.pos.y + wordYOffset);
+        ctx.fillStyle = this.hasHat ? '#fbd38d' : '#fff'; ctx.fillText(this.currentWord, this.pos.x - textWidth/2 + typedWidth + ctx.measureText(this.currentWord).width/2, this.pos.y + wordYOffset);
+    }
+}
+
+class Helper {
+    constructor(c, r, type, dir = 0) {
+        this.c = c; this.r = r; this.x = c * GRID_SIZE + GRID_SIZE/2; this.y = r * GRID_SIZE + GRID_SIZE/2;
+        this.type = type; this.dir = dir; this.isBlinking = 0; this.relocations = 3; this.tier = 1; this.comboCount = 0; this.stunTimer = 0;
+        this.setupBaseStats(); this.timer = this.cooldown; 
+    }
+    setupBaseStats() {
+        if (this.type === 'firefighter') { this.cooldown = 7.0; this.range = 2.4; this.color = '#3b82f6'; this.emoji = '🧑‍🚒'; }
+        else if (this.type === 'grenadier') { this.cooldown = 15.0; this.range = 4; this.color = '#ef4444'; this.emoji = '🧨'; }
+        else if (this.type === 'flashbang') { this.cooldown = 20.0; this.range = 3.5; this.color = '#fef08a'; this.emoji = '💡'; }
+        else if (this.type === 'support') { this.cooldown = 10.0; this.range = 3.5; this.color = '#10b981'; this.emoji = '📡'; }
+        else if (this.type === 'repeater') { this.cooldown = 8.0; this.range = 3.5; this.color = '#718096'; this.emoji = '🗼'; }
+        else if (this.type === 'swordsman') { this.cooldown = 6.0; this.range = 1.5; this.color = '#6b7280'; this.emoji = '⚔️'; }
+        else if (this.type === 'doctor') { this.cooldown = 80.0; this.range = 0; this.color = '#ec4899'; this.emoji = '👩‍⚕️'; }
+        else if (this.type === 'fence') { this.cooldown = 30.0; this.range = 0; this.color = '#ecc94b'; this.emoji = '⚡'; }
+        else if (this.type === 'shooter') { this.color = '#15803d'; this.emoji = '🔫'; this.range = 6; this.ammo = 3; this.fireRate = 1.0; this.reloadTime = 6.0; this.cooldown = this.fireRate; } 
+        else if (this.type === 'sniper') { this.color = '#7e22ce'; this.emoji = '🎯'; this.range = 10; this.ammo = 3; this.fireRate = 1.5; this.reloadTime = 20.0; this.cooldown = this.fireRate; }
+        this.applyTierBuffs();
+    }
+    applyTierBuffs() {
+        if (this.type === 'shooter') { if (this.tier === 2) { this.ammo = 4; this.reloadTime = 5.0; } else if (this.tier === 3) { this.ammo = 5; this.reloadTime = 4.0; this.range = 7; } } 
+        else if (this.type === 'doctor') { if (this.tier === 2) this.cooldown = 70.0; else if (this.tier === 3) this.cooldown = 60.0; } 
+    }
+    update(dt) {
+        if (this.stunTimer > 0) { this.stunTimer -= dt; return; }
+        if (this.isBlinking > 0) this.isBlinking -= dt;
+        let isBuffed = checkBuffed(this);
+        if (this.type === 'repeater') { if (this.timer < this.cooldown) this.timer += dt; return; }
+        this.timer += dt;
+        if (this.timer >= this.cooldown) {
+            if (this.type === 'support') { this.timer = 0; propagateWave(this); } 
+            else { if (this.performAction(isBuffed)) this.timer = 0; else this.timer = this.cooldown - 0.2; }
+        }
+    }
+    performAction(isBuffed) {
+        if (this.type === 'swordsman') {
+            let hitAny = false; let rangePx = this.range * GRID_SIZE;
+            for (let z of zombies) {
+                if (z.isDead || z.isUntargetable) continue;
+                if (Math.sqrt((z.pos.x - this.x)**2 + (z.pos.y - this.y)**2) <= rangePx) {
+                    hitAny = true;
+                    let dmg = Math.random() < 0.5 ? 1 : 2;
+                    if (z.currentWord && z.currentWord.length > 0) {
+                        z.currentWord = z.currentWord.substring(0, Math.max(0, z.currentWord.length - dmg));
+                        if (z.currentWord.length === 0) z.handleWordCompletion('helper');
+                    }
+                    if (isBuffed && !z.hasHat && z.bossType !== 'fastbig') { z.pushbackAmount += 3; z.supportSlowTimer = 3.0; }
+                    createFloatingText("-Hit!", z.pos.x, z.pos.y, '#e5e7eb'); createParticles(z.pos.x, z.pos.y, '#e5e7eb');
+                }
+            }
+            if (hitAny) {
+                projectiles.push(new Projectile(this.x, this.y, null, 'slash', this.range));
+                if (this.comboCount < this.tier - 1) { this.comboCount++; this.timer = this.cooldown - 0.5; } else { this.comboCount = 0; }
+                return true; 
+            }
+            return false;
+        } else if (this.type === 'doctor') {
+            currentMaxLives = isBuffed ? 5 : 4;
+            if (lives < currentMaxLives) {
+                lives++;
+                if (isBuffed) { addMoney(30); createFloatingText("+30 💰", this.x, this.y - 40, '#f6e05e', true); }
+                updateUI(); createFloatingText("+1 ❤️", this.x, this.y - 20, '#ef4444');
+            } else {
+                let bonus = (isBuffed || this.tier === 3) ? 50 : (this.tier === 2 ? Math.floor(Math.random() * 11) + 40 : Math.floor(Math.random() * 21) + 30);
+                addMoney(bonus); createFloatingText(`+${bonus} 💰`, this.x, this.y - 20, '#f6e05e', true);
+            }
+            this.isBlinking = 1.0; return true;
+        } else if (this.type === 'fence') {
+            let triggered = false;
+            for (let z of zombies) {
+                if (z.isDead) continue;
+                let dx = z.pos.x - this.x; let dy = z.pos.y - this.y; let angle = this.dir * (Math.PI / 4); 
+                let rotX = dx * Math.cos(-angle) - dy * Math.sin(-angle); let rotY = dx * Math.sin(-angle) + dy * Math.cos(-angle);
+                let len = 4 * GRID_SIZE, wid = GRID_SIZE / 2;
+                if ((rotX > -wid && rotX < len) && (Math.abs(rotY) < wid)) {
+                    if (z.wetTimer > 0) {
+                        z.frozenTimer = 4.0; z.wetTimer = 0; createFloatingText("SHOCK!", z.pos.x, z.pos.y - 20, '#eab308'); createParticles(z.pos.x, z.pos.y, '#eab308');
+                        if (z.currentWord && z.currentWord.length > 0) {
+                            z.currentWord = z.currentWord.substring(0, Math.max(0, z.currentWord.length - 1));
+                            if (z.currentWord.length === 0) z.handleWordCompletion('helper');
+                        }
+                    } else if (z.fenceSlowTimer <= 0) {
+                        z.fenceSlowTimer = isBuffed ? 10.0 : 8.0; createParticles(z.pos.x, z.pos.y, '#ecc94b');
+                    }
+                    triggered = true;
+                }
+            }
+            if (triggered) { this.isBlinking = 1.0; createFloatingText("ZAP!", this.x, this.y, '#ecc94b'); return true; }
+            return false;
+        } else if (this.type === 'sniper') {
+            let target = null, possibleTargets = []; let minDistSq = (this.range * GRID_SIZE) ** 2;
+            for (let z of zombies) {
+                if (z.isDead || z.isUntargetable || z.isDog) continue;
+                if ((z.pos.x - this.x)**2 + (z.pos.y - this.y)**2 <= minDistSq) possibleTargets.push(z);
+            }
+            if (possibleTargets.length > 0) {
+                let priorityTargets = possibleTargets.filter(z => z.type === 'fast' || z.hasHat);
+                let pool = priorityTargets.length > 0 ? priorityTargets : possibleTargets;
+                target = pool.reduce((closest, current) => {
+                    let dC = (current.pos.x - this.x)**2 + (current.pos.y - this.y)**2; let dCl = (closest.pos.x - this.x)**2 + (closest.pos.y - this.y)**2;
+                    return dC < dCl ? current : closest;
+                });
+            }
+            if (target) {
+                projectiles.push(new Projectile(this.x, this.y, target, 'sniper_bullet', 0, isBuffed));
+                let maxAmmo = isBuffed ? 5 : 3; if (this.ammo > maxAmmo) this.ammo = maxAmmo;
+                this.ammo--; if (this.ammo > 0) this.cooldown = this.fireRate; else { this.cooldown = this.reloadTime; this.ammo = maxAmmo; }
+                return true;
+            }
+            return false;
+        } else if (this.type === 'firefighter') {
+            let possibleTargets = []; let minDistSq = (this.range * GRID_SIZE) ** 2;
+            for (let z of zombies) {
+                if (z.isDead || z.isUntargetable) continue;
+                if ((z.pos.x - this.x)**2 + (z.pos.y - this.y)**2 <= minDistSq) possibleTargets.push(z);
+            }
+            if (possibleTargets.length > 0) {
+                possibleTargets.sort((a,b) => ((a.pos.x - this.x)**2 + (a.pos.y - this.y)**2) - ((b.pos.x - this.x)**2 + (b.pos.y - this.y)**2));
+                let limit = isBuffed ? 2 : 1;
+                for(let i=0; i<Math.min(limit, possibleTargets.length); i++) projectiles.push(new Projectile(this.x, this.y, possibleTargets[i], 'water'));
+                return true;
+            }
+            return false;
+        }
+
+        let target = null;
+        if (this.type === 'shooter') {
+            for (let z of zombies) {
+                if (z.isDead || z.isUntargetable) continue;
+                let dx = z.pos.x - this.x, dy = z.pos.y - this.y; let angle = this.dir * (Math.PI / 2); 
+                let rotX = dx * Math.cos(-angle) - dy * Math.sin(-angle); let rotY = dx * Math.sin(-angle) + dy * Math.cos(-angle);
+                if ((rotX > 0 && rotX < this.range*GRID_SIZE) && (Math.abs(rotY) < GRID_SIZE)) { target = z; break; }
+            }
+        } else {
+            let minDistSq = (this.range * GRID_SIZE) ** 2;
+            for (let z of zombies) {
+                if (z.isDead || z.isUntargetable) continue;
+                if ((z.pos.x - this.x)**2 + (z.pos.y - this.y)**2 < minDistSq) { target = z; break; }
+            }
+        }
+
+        if (!target) return false;
+
+        if (this.type === 'grenadier') { projectiles.push(new Projectile(this.x, this.y, target, 'fire')); return true; }
+        else if (this.type === 'flashbang') { projectiles.push(new Projectile(this.x, this.y, target, 'flash')); return true; }
+        else if (this.type === 'shooter') {
+            projectiles.push(new Projectile(this.x, this.y, target, 'bullet', 0, isBuffed));
+            let maxAmmo = 3; if (this.tier === 2) maxAmmo = 4; else if (this.tier === 3) maxAmmo = 5; if (isBuffed) maxAmmo += 2;
+            if (this.ammo > maxAmmo) this.ammo = maxAmmo;
+            this.ammo--; if (this.ammo > 0) this.cooldown = this.fireRate; else { this.cooldown = this.reloadTime; this.ammo = maxAmmo; }
+            return true;
+        }
+        return false;
+    }
+    draw(ctx) {
+        if (this.type === 'fence') {
+            ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.dir * Math.PI/4);
+            ctx.fillStyle = (this.isBlinking > 0 && (Math.floor(this.isBlinking * 10) % 2 === 0)) ? '#fef08a' : (this.stunTimer > 0 ? '#6b46c1' : '#718096'); 
+            ctx.fillRect(-GRID_SIZE/2, -10, 4 * GRID_SIZE, 20); ctx.restore();
+            ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(this.emoji, this.x, this.y);
+            let cooldownPct = Math.min(1, this.timer / this.cooldown);
+            ctx.fillStyle = '#4a5568'; ctx.fillRect(this.x - 15, this.y - 25, 30, 4);
+            ctx.fillStyle = cooldownPct === 1 ? '#48bb78' : '#e2e8f0'; ctx.fillRect(this.x - 15, this.y - 25, 30 * cooldownPct, 4);
+            return;
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(this.x, this.y + 15, 20, 10, 0, 0, Math.PI*2); ctx.fill();
+        ctx.save(); ctx.translate(this.x, this.y);
+        if (this.type === 'shooter') {
+            ctx.rotate(this.dir * Math.PI/2); ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(25, -15); ctx.lineTo(25, 15); ctx.fill(); ctx.rotate(-this.dir * Math.PI/2);
+        }
+        if (this.stunTimer > 0) { ctx.fillStyle = (Math.floor(this.stunTimer * 10) % 2 === 0) ? '#6b46c1' : '#9f7aea'; }
+        else if (this.type === 'doctor' && this.isBlinking > 0) { ctx.fillStyle = (Math.floor(this.isBlinking * 10) % 2 === 0) ? '#10b981' : this.color; } 
+        else { ctx.fillStyle = this.color; ctx.strokeStyle = '#fff'; }
+        ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI*2); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(this.emoji, 0, 2);
+        if (['shooter', 'swordsman', 'doctor'].includes(this.type)) {
+            let dotColor = this.tier === 1 ? '#000000' : (this.tier === 2 ? '#3b82f6' : '#eab308'); ctx.fillStyle = dotColor;
+            ctx.beginPath(); ctx.arc(10, -12, 5, 0, Math.PI*2); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'white'; ctx.stroke();
+        }
+        ctx.restore();
+        let cooldownPct = Math.min(1, this.timer / this.cooldown);
+        ctx.fillStyle = '#4a5568'; ctx.fillRect(this.x - 15, this.y - 30, 30, 4);
+        if ((this.type === 'shooter' || this.type === 'sniper') && this.cooldown === this.reloadTime && cooldownPct < 1) {
+            ctx.fillStyle = '#e53e3e'; ctx.fillRect(this.x - 15, this.y - 30, 30 * cooldownPct, 4);
+        } else { ctx.fillStyle = cooldownPct === 1 ? '#48bb78' : '#e2e8f0'; ctx.fillRect(this.x - 15, this.y - 30, 30 * cooldownPct, 4); }
+    }
+}
+
+class Projectile {
+    constructor(startX, startY, target, type, range = 0, isBuffed = false) {
+        this.x = startX; this.y = startY; this.target = target; this.type = type; this.range = range; this.radius = 0; this.isBuffed = isBuffed;
+        if (this.type === 'bullet' || this.type === 'sniper_bullet') this.speed = 800;
+        else if (this.type === 'flash') this.speed = 350;
+        else if (this.type === 'boss_bomb') this.speed = 200;
+        else this.speed = 400;
+        this.active = true;
+    }
+    update(dt) {
+        if (!this.active) return;
+        if (this.type === 'slash' || this.type === 'purple_wave') {
+            this.radius += (this.type === 'slash' ? 500 : 300) * dt; if (this.radius > this.range * GRID_SIZE) this.active = false; return;
+        }
+        if (!this.target || (this.target.isDead && this.type !== 'boss_bomb')) { this.active = false; return; }
+        
+        let targetX = this.type === 'boss_bomb' ? this.target.x : this.target.pos.x;
+        let targetY = this.type === 'boss_bomb' ? this.target.y : this.target.pos.y;
+        let dx = targetX - this.x, dy = targetY - this.y; let dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 10) this.hit(); else { this.x += (dx / dist) * this.speed * dt; this.y += (dy / dist) * this.speed * dt; }
+    }
+    hit() {
+        this.active = false;
+        if (this.type === 'water') {
+            if (!this.target.hasHat && this.target.bossType !== 'fastbig') this.target.pushbackAmount = 5; 
+            this.target.wetTimer = 5.0; createParticles(this.target.pos.x, this.target.pos.y, '#63b3ed');
+        } else if (this.type === 'fire') {
+            // Apply burn duration non-stacking
+            if (this.target.burnTimer <= 0) {
+                this.target.burnDuration = Math.random() * 1.0 + 1.0; 
+                this.target.burnTimer = this.target.burnDuration;
+                this.target.nextBurnTick = 1.0; 
+                createParticles(this.target.pos.x, this.target.pos.y, '#ed8936');
+                if (this.target.wetTimer > 0) {
+                    createFloatingText("STEAM!", this.target.pos.x, this.target.pos.y - 20, '#ffffff');
+                    if (this.target.currentWord && this.target.currentWord.length > 0) {
+                        this.target.currentWord = this.target.currentWord.substring(0, Math.max(0, this.target.currentWord.length - 1));
+                        if (this.target.currentWord.length === 0) this.target.handleWordCompletion('helper_steam');
+                    }
+                }
+            }
+            // 1x1.5 Area effect (radius ~0.75 grid)
+            for(let z of zombies) {
+                if(z !== this.target && !z.isDead && !z.isUntargetable) {
+                    if(Math.sqrt((z.pos.x - this.target.pos.x)**2 + (z.pos.y - this.target.pos.y)**2) < GRID_SIZE * 0.75) {
+                        if (z.burnTimer <= 0) { z.burnDuration = Math.random()*1.0 + 1.0; z.burnTimer = z.burnDuration; z.nextBurnTick = 1.0; }
+                    }
+                }
+            }
+        } else if (this.type === 'flash') {
+            createParticles(this.target.pos.x, this.target.pos.y, '#ffffff'); createFloatingText("FLASH!", this.target.pos.x, this.target.pos.y, '#ffffff');
+            for(let z of zombies) { if(!z.isDead && Math.sqrt((z.pos.x - this.target.pos.x)**2 + (z.pos.y - this.target.pos.y)**2) < GRID_SIZE * 1.2) z.frozenTimer = 4.0; }
+        } else if (this.type === 'bullet') {
+            createParticles(this.target.pos.x, this.target.pos.y, '#cbd5e0');
+            if (this.isBuffed && !this.target.hasHat && this.target.bossType !== 'fastbig') { this.target.pushbackAmount += 3; this.target.supportSlowTimer = 3.0; }
+            let dmg = Math.random() < 0.5 ? 1 : 2;
+            if (this.target.currentWord && this.target.currentWord.length > 0) {
+                this.target.currentWord = this.target.currentWord.substring(0, Math.max(0, this.target.currentWord.length - dmg));
+                if (this.target.currentWord.length === 0) this.target.handleWordCompletion('helper');
+            }
+        } else if (this.type === 'sniper_bullet') {
+            createParticles(this.target.pos.x, this.target.pos.y, '#9333ea'); createFloatingText("BULLSEYE!", this.target.pos.x, this.target.pos.y - 15, '#c084fc');
+            if (this.isBuffed && !this.target.hasHat && this.target.bossType !== 'fastbig') { this.target.pushbackAmount += 5; } 
+            let dmg = Math.floor(Math.random() * 3) + 3; 
+            if (this.target.currentWord && this.target.currentWord.length > 0) {
+                this.target.currentWord = this.target.currentWord.substring(0, Math.max(0, this.target.currentWord.length - dmg));
+                if (this.target.currentWord.length === 0) { this.target.handleWordCompletion('sniper'); } else { this.target.isBleeding = true; }
+            }
+        } else if (this.type === 'boss_bomb') {
+            createParticles(this.target.x, this.target.y, '#ed8936');
+            helpers.forEach(h => {
+                if (Math.sqrt((h.x - this.target.x)**2 + (h.y - this.target.y)**2) <= GRID_SIZE * 1.5) {
+                    let penalty = h.type === 'repeater' ? 7 : 5;
+                    h.timer = Math.max(0, h.timer - penalty);
+                    createFloatingText("-CD", h.x, h.y - 20, '#e53e3e');
+                }
+            });
+        }
+    }
+    draw(ctx) {
+        if (!this.active) return;
+        if (this.type === 'slash' || this.type === 'purple_wave') {
+            ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+            let alpha = Math.max(0, 1 - this.radius/(this.range*GRID_SIZE));
+            ctx.strokeStyle = this.type === 'slash' ? `rgba(156, 163, 175, ${alpha})` : `rgba(107, 70, 193, ${alpha})`;
+            ctx.lineWidth = this.type === 'slash' ? 3 : 5; ctx.stroke(); return;
+        }
+        ctx.beginPath();
+        if (this.type === 'water') { ctx.fillStyle = '#63b3ed'; ctx.arc(this.x, this.y, 5, 0, Math.PI*2); }
+        else if (this.type === 'fire') { ctx.fillStyle = '#ed8936'; ctx.arc(this.x, this.y, 5, 0, Math.PI*2); }
+        else if (this.type === 'flash') { ctx.fillStyle = '#fef08a'; ctx.arc(this.x, this.y, 7, 0, Math.PI*2); }
+        else if (this.type === 'bullet') { ctx.fillStyle = '#cbd5e0'; ctx.arc(this.x, this.y, 3, 0, Math.PI*2); }
+        else if (this.type === 'sniper_bullet') { ctx.fillStyle = '#9333ea'; ctx.arc(this.x, this.y, 4, 0, Math.PI*2); }
+        else if (this.type === 'boss_bomb') { ctx.fillStyle = '#ed8936'; ctx.arc(this.x, this.y, 6, 0, Math.PI*2); }
+        ctx.fill();
+    }
+}
+
+function createParticles(x, y, color, type = 'normal') {
+    if (type === 'wave') { projectiles.push(new Projectile(x, y, null, 'slash', 3.5)); return; }
+    for (let i = 0; i < 10; i++) particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 100, vy: (Math.random() - 0.5) * 100, life: 1.0, color: color });
+}
+function createFloatingText(text, x, y, color, isCoin = false) { texts.push({ text: text, x: x, y: y, vy: -30, life: 1.5, color: color, isCoin: isCoin }); }
+
+function updateEffects(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) { let p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 2; if (p.life <= 0) particles.splice(i, 1); }
+    for (let i = texts.length - 1; i >= 0; i--) { let t = texts[i]; t.y += t.vy * dt; t.life -= dt; if (t.life <= 0) texts.splice(i, 1); }
+    for (let i = projectiles.length -1; i >= 0; i--) { projectiles[i].update(dt); if(!projectiles[i].active) projectiles.splice(i, 1); }
+}
+
+function drawEffects(ctx) {
+    let shamans = zombies.filter(z => z.bossType === 'shaman' && !z.isDead && z.auraTimer > 0);
+    shamans.forEach(s => { ctx.fillStyle = 'rgba(220, 38, 38, 0.2)'; ctx.fillRect(s.pos.x - GRID_SIZE*1.5, s.pos.y - GRID_SIZE*1.5, GRID_SIZE*3, GRID_SIZE*3); });
+    projectiles.forEach(p => p.draw(ctx));
+    particles.forEach(p => { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }); ctx.globalAlpha = 1.0;
+    texts.forEach(t => {
+        ctx.globalAlpha = Math.min(1, t.life * 2); ctx.font = t.isCoin ? 'bold 20px Kanit' : 'bold 16px Kanit';
+        ctx.fillStyle = t.color; ctx.strokeStyle = 'black'; ctx.lineWidth = 2; ctx.textAlign = 'center'; ctx.strokeText(t.text, t.x, t.y); ctx.fillText(t.text, t.x, t.y);
+    });
+    ctx.globalAlpha = 1.0;
+}
+
+function drawMap(ctx) {
+    ctx.fillStyle = '#22543d'; ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+    for(let r=0; r<=MAP_ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, r*GRID_SIZE); ctx.lineTo(GAME_WIDTH, r*GRID_SIZE); ctx.stroke(); }
+    for(let c=0; c<=MAP_COLS; c++) { ctx.beginPath(); ctx.moveTo(c*GRID_SIZE, 0); ctx.lineTo(c*GRID_SIZE, GAME_HEIGHT); ctx.stroke(); }
+    ctx.fillStyle = '#744210'; 
+    for (let i = 0; i < PATH.length; i++) {
+        let p = PATH[i]; ctx.fillRect(p.c * GRID_SIZE, p.r * GRID_SIZE, GRID_SIZE, GRID_SIZE);
+        if (i < PATH.length - 1) {
+            let next = PATH[i+1], minC = Math.min(p.c, next.c), minR = Math.min(p.r, next.r), maxC = Math.max(p.c, next.c), maxR = Math.max(p.r, next.r);
+            ctx.fillRect(minC * GRID_SIZE, minR * GRID_SIZE, (maxC - minC + 1) * GRID_SIZE, (maxR - minR + 1) * GRID_SIZE);
+        }
+    }
+    let end = PATH[PATH.length-1]; ctx.fillStyle = '#c53030'; ctx.beginPath(); ctx.moveTo(end.c * GRID_SIZE, end.r * GRID_SIZE + GRID_SIZE/2);
+    ctx.lineTo(end.c * GRID_SIZE + GRID_SIZE/2, end.r * GRID_SIZE); ctx.lineTo(end.c * GRID_SIZE + GRID_SIZE, end.r * GRID_SIZE + GRID_SIZE/2); ctx.fill();
+    ctx.fillStyle = '#ebf8ff'; ctx.fillRect(end.c * GRID_SIZE + 5, end.r * GRID_SIZE + GRID_SIZE/2, GRID_SIZE - 10, GRID_SIZE/2);
+    ctx.fillStyle = '#744210'; ctx.fillRect(end.c * GRID_SIZE + 20, end.r * GRID_SIZE + GRID_SIZE/2 + 10, 10, GRID_SIZE/2 - 10);
+    
+    if (placingHelperType && gameState === STATE.PLAYING) {
+        let cx = mouseGridX * GRID_SIZE + GRID_SIZE/2, cy = mouseGridY * GRID_SIZE + GRID_SIZE/2;
+        let isOccupied = helpers.find(h => h.c === mouseGridX && h.r === mouseGridY);
+        let canUpgrade = isOccupied && isOccupied.type === placingHelperType && isOccupied.tier < 3 && !isRelocatingHelper && ['shooter', 'swordsman', 'doctor'].includes(placingHelperType);
+        ctx.fillStyle = isRelocatingHelper ? 'rgba(255, 255, 100, 0.3)' : (canUpgrade ? 'rgba(72, 187, 120, 0.4)' : 'rgba(255, 255, 255, 0.2)');
+        ctx.fillRect(mouseGridX * GRID_SIZE, mouseGridY * GRID_SIZE, GRID_SIZE, GRID_SIZE);
+        
+        if (placingHelperType === 'shooter' || placingHelperType === 'fence') {
+            ctx.fillStyle = placingHelperType === 'fence' ? 'rgba(234, 179, 8, 0.1)' : 'rgba(255, 255, 255, 0.1)';
+            ctx.beginPath();
+            if (placingHelperType === 'shooter') {
+                let length = (canUpgrade && isOccupied.tier >= 2) ? 7 : 6; 
+                if (placingHelperRotation === 0) ctx.fillRect(cx, cy - GRID_SIZE, length*GRID_SIZE, 2*GRID_SIZE); 
+                else if (placingHelperRotation === 1) ctx.fillRect(cx - GRID_SIZE, cy, 2*GRID_SIZE, length*GRID_SIZE); 
+                else if (placingHelperRotation === 2) ctx.fillRect(cx - length*GRID_SIZE, cy - GRID_SIZE, length*GRID_SIZE, 2*GRID_SIZE); 
+                else if (placingHelperRotation === 3) ctx.fillRect(cx - GRID_SIZE, cy - length*GRID_SIZE, 2*GRID_SIZE, length*GRID_SIZE); 
+            }
+            ctx.save(); ctx.translate(cx, cy); 
+            if (placingHelperType === 'fence') ctx.rotate(placingHelperRotation * Math.PI/4); else ctx.rotate(placingHelperRotation * Math.PI/2);
+            ctx.fillStyle = placingHelperType === 'fence' ? '#ecc94b' : '#48bb78';
+            ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(20,0); ctx.lineTo(0,10); ctx.fill(); ctx.restore();
+        } else if (placingHelperType !== 'doctor') {
+            ctx.beginPath(); let range = 2.4; // firefighter
+            if (placingHelperType === 'grenadier') range = 4; // Though effective explosion is smaller, throw range is 4
+            else if (placingHelperType === 'flashbang' || placingHelperType === 'support' || placingHelperType === 'repeater') range = 3.5;
+            else if (placingHelperType === 'swordsman') range = 1.5; 
+            else if (placingHelperType === 'sniper') range = 10; 
+            ctx.arc(cx, cy, range * GRID_SIZE, 0, Math.PI*2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'; ctx.fill(); ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)'; ctx.stroke();
+        }
+    }
+}
+
+let spawnTimer = 0;
+
+function showRandomTip(isAfterBonus = false) {
+    let specificTip = null;
+    if (isAfterBonus && unlocksAvailable > 0) specificTip = TIPS.find(t => t.text.includes("แม่กุญแจ"));
+    const tip = specificTip || TIPS[Math.floor(Math.random() * TIPS.length)];
+    document.getElementById('wc-tip-icon').innerText = tip.icon; document.getElementById('wc-tip-icon-bg').innerText = tip.icon; document.getElementById('wc-tip-text').innerText = tip.text;
+}
+
+function startWave() {
+    waveScore = 0; if (lives <= 0) lives = 1; 
+    bossesToSpawnQueue = []; dogsToSpawn = 0; normalZombiesRemaining = 0;
+
+    if (currentWave > 1 && (currentWave - 1) % 5 === 0) isBossWave = true; else isBossWave = false;
+
+    if (isBonusWave) {
+        normalZombiesRemaining = 5 + currentWave; totalZombiesInWave = normalZombiesRemaining;
+        document.getElementById('hud-wave').innerText = "BONUS!"; document.getElementById('hud-wave-container').classList.add('text-yellow-400', 'animate-pulse'); document.getElementById('hud-wave-container').classList.remove('text-blue-400'); document.getElementById('boss-alert').classList.add('hidden');
+    } else {
+        normalZombiesRemaining = 5 + (currentWave * 2); 
+        
+        if (isBossWave) {
+            let pool = ['fastbig', 'screamer', 'debuff', 'invisible', 'shaman', 'bomber'];
+            for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+            bossesToSpawnQueue = pool.slice(0, 3);
+            document.getElementById('boss-alert').classList.remove('hidden');
+        } else if (currentWave > 6) {
+            let pool = ['fastbig', 'screamer', 'debuff', 'invisible', 'shaman', 'bomber'];
+            bossesToSpawnQueue.push(pool[Math.floor(Math.random() * pool.length)]);
+            document.getElementById('boss-alert').classList.add('hidden'); // Optional alert for random boss
+        } else {
+            document.getElementById('boss-alert').classList.add('hidden');
+        }
+        
+        dogsToSpawn = Math.floor(Math.random() * 2) + 1; 
+
+        totalZombiesInWave = normalZombiesRemaining + bossesToSpawnQueue.length + dogsToSpawn; 
+        document.getElementById('hud-wave').innerText = currentWave; document.getElementById('hud-wave-container').classList.remove('text-yellow-400', 'animate-pulse'); document.getElementById('hud-wave-container').classList.add('text-blue-400');
+    }
+    
+    spawnTimer = 1.0; gameState = STATE.PLAYING; screens.waveclear.classList.add('hidden');
+    if(isRelocatingHelper && relocatingHelperObj) money += COSTS[relocatingHelperObj.type];
+    placingHelperType = null; isRelocatingHelper = false; relocatingHelperObj = null; pressingHelperIndex = -1;
+    document.querySelectorAll('.shop-item').forEach(el => el.classList.remove('selected')); canvas.style.cursor = 'crosshair';
+    updateUI(); lastTime = performance.now();
+}
+
+function updateUI() {
+    document.getElementById('hud-lives').innerText = lives; document.getElementById('hud-max-lives').innerText = currentMaxLives;
+    document.getElementById('hud-score').innerText = score; document.getElementById('hud-money').innerText = money;
+    
+    let activeAndRemaining = zombies.length + normalZombiesRemaining + bossesToSpawnQueue.length + dogsToSpawn;
+    if (activeAndRemaining > totalZombiesInWave) totalZombiesInWave = activeAndRemaining;
+    document.getElementById('hud-zombies-left').innerText = activeAndRemaining + "/" + totalZombiesInWave;
+    
+    let currentUnits = helpers.length;
+    document.getElementById('current-units').innerText = currentUnits; document.getElementById('max-units').innerText = globalMaxUnits;
+    if(currentUnits >= globalMaxUnits) document.getElementById('current-units').className = "text-red-500 animate-pulse"; else document.getElementById('current-units').className = "text-yellow-400";
+
+    ['firefighter', 'grenadier', 'flashbang', 'shooter', 'support', 'repeater', 'swordsman', 'doctor', 'fence', 'sniper'].forEach(type => {
+        let el = document.getElementById(`shop-${type}`);
+        let isUpgradeable = ['shooter', 'swordsman', 'doctor'].includes(type);
+        if (money < COSTS[type]) el.classList.add('disabled');
+        else if (currentUnits >= globalMaxUnits && !isUpgradeable && !isRelocatingHelper) el.classList.add('disabled');
+        else if (type === 'doctor' && helpers.filter(h=>h.type==='doctor').length >= 1 && !isRelocatingHelper) {
+            // Check upgrade specifically for Doctor
+            let doc = helpers.filter(h=>h.type==='doctor')[0];
+            if (doc.tier >= 3 || money < COSTS.doctor) el.classList.add('disabled');
+            else el.classList.remove('disabled');
+        }
+        else if (type === 'sniper' && helpers.filter(h=>h.type==='sniper').length >= 3 && !isRelocatingHelper) el.classList.add('disabled');
+        else el.classList.remove('disabled');
+
+        if(type === 'doctor') document.getElementById('limit-doctor').innerText = helpers.filter(h=>h.type==='doctor').length + "/1";
+        if(type === 'sniper') document.getElementById('limit-sniper').innerText = helpers.filter(h=>h.type==='sniper').length + "/3";
+    });
+
+    // Update Doctor label dynamically
+    let docShopName = document.getElementById('shop-doctor-name');
+    let doctors = helpers.filter(h=>h.type==='doctor');
+    if (doctors.length >= 1 && doctors[0].tier < 3) {
+        docShopName.innerText = "อัปเกรดหมอ"; docShopName.classList.add('text-pink-300');
+    } else {
+        docShopName.innerText = "คุณหมอ"; docShopName.classList.remove('text-pink-300');
+    }
+
+    let btnUnlock = document.getElementById('btn-unlock-cap');
+    if (unlocksAvailable > 0 && globalMaxUnits < 40) {
+        if (globalMaxUnits >= 30 && currentWave <= 40) { btnUnlock.classList.add('hidden'); } 
+        else {
+            let cost = globalMaxUnits < 30 ? 100 : 200;
+            btnUnlock.classList.remove('hidden'); document.getElementById('unlock-count').innerText = unlocksAvailable; document.getElementById('unlock-cost').innerText = cost;
+            if (money < cost) btnUnlock.classList.add('opacity-50', 'cursor-not-allowed'); else btnUnlock.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+    } else { btnUnlock.classList.add('hidden'); }
+
+    const reloHud = document.getElementById('relo-hud');
+    if (pressingHelperIndex !== -1 || isRelocatingHelper) {
+        reloHud.classList.remove('hidden'); let h = isRelocatingHelper ? relocatingHelperObj : helpers[pressingHelperIndex];
+        if (h) {
+            document.getElementById('relo-count-text').innerText = h.relocations + "/3";
+            if (pressingHelperIndex !== -1) document.getElementById('relo-sell-text').innerText = Math.max(0, 3.0 - pressTimer).toFixed(1) + "s";
+            else document.getElementById('relo-sell-text').innerText = "-";
+        }
+    } else { reloHud.classList.add('hidden'); }
+
+    const focusContainer = document.getElementById('focus-typing-container');
+    if (targetedZombie && !targetedZombie.isDead) { focusContainer.classList.remove('hidden'); document.getElementById('focus-typed').innerText = targetedZombie.typed; document.getElementById('focus-remaining').innerText = targetedZombie.currentWord; } else { focusContainer.classList.add('hidden'); }
+}
+
+document.getElementById('btn-unlock-cap').addEventListener('click', () => {
+    let cost = globalMaxUnits < 30 ? 100 : 200;
+    if (unlocksAvailable > 0 && money >= cost && globalMaxUnits < 40) {
+        if (globalMaxUnits >= 30 && currentWave <= 40) return; 
+        money -= cost; globalMaxUnits++; unlocksAvailable--; updateUI(); createFloatingText("Capacity +1!", GAME_WIDTH/2, GAME_HEIGHT/2, '#48bb78');
+    }
+});
+
+function addScore(amount) { score += amount; updateUI(); }
+function addMoney(amount) { money += amount; updateUI(); }
+function loseLife() {
+    lives--; updateUI();
+    if (lives <= 0) {
+        if (isBonusWave) { lives = 0; zombies.forEach(z => { z.isDead = true; }); createFloatingText("Bonus Ended!", GAME_WIDTH/2, GAME_HEIGHT/2, '#fcd34d'); } 
+        else { gameOver(); }
+    } else { createFloatingText("-1 Life", GAME_WIDTH/2, GAME_HEIGHT/2, '#fc8181'); }
+}
+
+function spawnZombie() {
+    if (bossesToSpawnQueue.length > 0 && Math.random() < 0.2) {
+        let type = bossesToSpawnQueue.shift(); zombies.push(new Zombie(currentWave, false, false, false, type)); return;
+    }
+    if (dogsToSpawn > 0 && Math.random() < 0.15 && !isBonusWave) {
+        dogsToSpawn--; zombies.push(new Zombie(currentWave, false, false, false, null, true)); return;
+    }
+    if (normalZombiesRemaining > 0) {
+        normalZombiesRemaining--;
+        let fastChance = 0.05 + Math.floor((currentWave - 1) / 5) * 0.05; 
+        let bigChance = 0.05 + (currentWave * 0.02); 
+        let hatChance = 0.30; // Fixed 30% Hat chance for normal zombies
+        
+        let isFast = Math.random() < fastChance; let isBig = !isFast && Math.random() < bigChance; let hasHat = Math.random() < hatChance;
+        if (isBonusWave) { isFast = false; isBig = true; hasHat = Math.random() < 0.5; }
+        zombies.push(new Zombie(currentWave, isFast, isBig, hasHat));
+    }
+}
+
+function updateGame(dt) {
+    if (gameState !== STATE.PLAYING) return;
+    if (normalZombiesRemaining > 0 || bossesToSpawnQueue.length > 0 || dogsToSpawn > 0) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) { 
+            spawnZombie(); 
+            spawnTimer = Math.max(0.5, 2.0 - (currentWave * 0.1)); 
+        }
+    } else if (zombies.length === 0) {
+        gameState = STATE.PAUSED; screens.waveclear.classList.remove('hidden');
+        let bonus = Math.floor((currentWave - 1) / 5) * 10 + 20; let finishedBonus = false;
+        if (isBonusWave) {
+            bonus += 50; unlocksAvailable = 5; finishedBonus = true;
+            document.getElementById('wc-title').innerText = "BONUS WAVE COMPLETE!"; document.getElementById('wc-title').className = "pixel-font text-4xl text-yellow-400 mb-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"; document.getElementById('wc-wave').innerText = "BONUS";
+        } else {
+            document.getElementById('wc-title').innerText = "WAVE COMPLETE!"; document.getElementById('wc-title').className = "pixel-font text-4xl text-green-400 mb-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"; document.getElementById('wc-wave').innerText = currentWave;
+        }
+        addMoney(bonus); document.getElementById('wc-score').innerText = waveScore; document.getElementById('wc-bonus').innerText = bonus; document.getElementById('wc-total-score').innerText = score;
+        showRandomTip(finishedBonus);
+        if (isBonusWave) { isBonusWave = false; currentWave++; } else if (currentWave % 5 === 0) { isBonusWave = true; } else { currentWave++; }
+        helpers.forEach(h => h.relocations = 3); updateUI();
+    }
+
+    if (pressingHelperIndex !== -1 && helpers[pressingHelperIndex]) {
+        pressTimer += dt;
+        if (pressTimer >= 3.0) { 
+            let h = helpers[pressingHelperIndex]; let refund = Math.floor(COSTS[h.type] * h.tier * 0.7);
+            addMoney(refund); createFloatingText(`+$${refund} 💰`, h.x, h.y, '#48bb78', true); createParticles(h.x, h.y, '#e53e3e');
+            helpers.splice(pressingHelperIndex, 1); pressingHelperIndex = -1; pressTimer = 0; canvas.style.cursor = 'crosshair';
+        }
+    }
+
+    let newMaxLives = 4; helpers.forEach(h => { if(h.type === 'doctor' && checkBuffed(h)) newMaxLives = 5; }); currentMaxLives = newMaxLives; if (lives > currentMaxLives) lives = currentMaxLives;
+    zombies.forEach(z => z.update(dt)); helpers.forEach(h => h.update(dt)); updateEffects(dt);
+    zombies = zombies.filter(z => !z.isDead); if (targetedZombie && targetedZombie.isDead) targetedZombie = null; updateUI(); 
+}
+
+function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height); drawMap(ctx); drawEffects(ctx); helpers.forEach(h => h.draw(ctx));
+    let sortedZombies = [...zombies].sort((a,b) => a.pathIndex - b.pathIndex); sortedZombies.forEach(z => z.draw(ctx)); 
+}
+
+function gameLoop(timestamp) {
+    if (!lastTime) lastTime = timestamp; let dt = (timestamp - lastTime) / 1000; lastTime = timestamp; if (dt > 0.1) dt = 0.1; 
+    updateGame(dt); if (gameState === STATE.PLAYING) drawGame(); animationId = requestAnimationFrame(gameLoop);
+}
+
+function showWarningBanner() {
+    let warningBanner = document.getElementById('warning-banner'); warningBanner.classList.remove('hidden'); let limitContainer = document.getElementById('unit-limit-container');
+    limitContainer.classList.remove('error-shake'); void limitContainer.offsetWidth; limitContainer.classList.add('error-shake'); setTimeout(() => warningBanner.classList.add('hidden'), 3000);
+}
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect(), scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+    mouseGridX = Math.floor(((e.clientX - rect.left) * scaleX) / GRID_SIZE); mouseGridY = Math.floor(((e.clientY - rect.top) * scaleY) / GRID_SIZE);
+});
+canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); if (gameState !== STATE.PLAYING) return;
+    if (placingHelperType === 'shooter' || placingHelperType === 'sniper') placingHelperRotation = (placingHelperRotation + 1) % 4;
+    if (placingHelperType === 'fence') placingHelperRotation = (placingHelperRotation + 1) % 8; 
+});
+
+canvas.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || gameState !== STATE.PLAYING) return;
+    if (placingHelperType) {
+        let isPath = PATH.some(p => p.c === mouseGridX && p.r === mouseGridY); let occupantIndex = helpers.findIndex(h => h.c === mouseGridX && h.r === mouseGridY);
+        let occupant = occupantIndex !== -1 ? helpers[occupantIndex] : null; let cost = isRelocatingHelper ? 0 : COSTS[placingHelperType];
+        let canUpgrade = occupant && occupant.type === placingHelperType && occupant.tier < 3 && !isRelocatingHelper && ['shooter', 'swordsman'].includes(placingHelperType);
+        
+        if (canUpgrade && money >= cost) {
+            occupant.tier++; occupant.setupBaseStats(); occupant.timer = 0; money -= cost; createFloatingText("UPGRADE!", occupant.x, occupant.y - 20, '#d6bcfa');
+            if (!isRelocatingHelper) document.getElementById(`shop-${placingHelperType}`).classList.remove('selected');
+            placingHelperType = null; canvas.style.cursor = 'crosshair'; updateUI(); return;
+        }
+
+        if ((!isPath || placingHelperType === 'fence') && !occupant && money >= cost) {
+            if (helpers.length >= globalMaxUnits && !isRelocatingHelper) { showWarningBanner(); return; }
+            if (isRelocatingHelper && relocatingHelperObj) {
+                relocatingHelperObj.c = mouseGridX; relocatingHelperObj.r = mouseGridY; relocatingHelperObj.x = mouseGridX * GRID_SIZE + GRID_SIZE/2; relocatingHelperObj.y = mouseGridY * GRID_SIZE + GRID_SIZE/2;
+                relocatingHelperObj.dir = placingHelperRotation; relocatingHelperObj.timer = 0; relocatingHelperObj.relocations--; helpers.push(relocatingHelperObj);
+            } else { helpers.push(new Helper(mouseGridX, mouseGridY, placingHelperType, placingHelperRotation)); money -= cost; }
+            if (!isRelocatingHelper) document.getElementById(`shop-${placingHelperType}`).classList.remove('selected');
+            placingHelperType = null; isRelocatingHelper = false; relocatingHelperObj = null; canvas.style.cursor = 'crosshair'; updateUI();
+        } else { createFloatingText("วางไม่ได้!", mouseGridX*GRID_SIZE + 25, mouseGridY*GRID_SIZE + 25, '#fc8181'); }
+    } else {
+        let clickedHelperIndex = helpers.findIndex(h => h.c === mouseGridX && h.r === mouseGridY);
+        if (clickedHelperIndex !== -1) { pressingHelperIndex = clickedHelperIndex; pressTimer = 0; return; }
+        const rect = canvas.getBoundingClientRect(); let mouseX = (e.clientX - rect.left) * (canvas.width / rect.width), mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+        let clickedZombie = null; for (let z of zombies) { if (Math.sqrt((z.pos.x - mouseX)**2 + (z.pos.y - mouseY)**2) < z.radius + 10) { clickedZombie = z; break; } }
+        if (clickedZombie) { targetedZombie = clickedZombie; zombies.forEach(z => { if (z !== targetedZombie && z.typed.length > 0) { z.currentWord = z.typed + z.currentWord; z.typed = ""; } }); } else targetedZombie = null;
+        updateUI(); 
+    }
+});
+
+canvas.addEventListener('mouseup', (e) => {
+    if (e.button !== 0 || gameState !== STATE.PLAYING) return;
+    if (pressingHelperIndex !== -1) {
+        if (pressTimer < 0.5 && helpers[pressingHelperIndex]) { 
+            let h = helpers[pressingHelperIndex];
+            if (h.relocations > 0) { placingHelperType = h.type; placingHelperRotation = h.dir; isRelocatingHelper = true; relocatingHelperObj = h; helpers.splice(pressingHelperIndex, 1); canvas.style.cursor = 'move'; updateUI(); } 
+            else { createFloatingText("ย้ายไม่ได้แล้ว! (ต้องขาย)", h.x, h.y, '#fc8181'); }
+        }
+        pressingHelperIndex = -1; pressTimer = 0; updateUI();
+    }
+});
+
+['firefighter', 'grenadier', 'flashbang', 'shooter', 'support', 'repeater', 'swordsman', 'doctor', 'fence', 'sniper'].forEach(type => { document.getElementById(`shop-${type}`).addEventListener('click', () => selectShopItem(type)); });
+
+function selectShopItem(type) {
+    if (gameState !== STATE.PLAYING) return;
+    
+    // Doctor Upgrade via Shop Click
+    if (type === 'doctor') {
+        let docOnMap = helpers.filter(h => h.type === 'doctor');
+        if (docOnMap.length >= 1 && !isRelocatingHelper) {
+            let doc = docOnMap[0];
+            if (doc.tier < 3 && money >= COSTS.doctor) {
+                money -= COSTS.doctor;
+                doc.tier++;
+                doc.setupBaseStats();
+                doc.timer = 0;
+                createFloatingText("UPGRADE!", doc.x, doc.y - 20, '#d6bcfa');
+                createParticles(doc.x, doc.y, '#ec4899');
+                updateUI();
+            }
+            return; // Exit here, do not enter placement mode
+        }
+    }
+
+    if (money < COSTS[type]) return;
+    if (helpers.length >= globalMaxUnits && !isRelocatingHelper && !['shooter', 'swordsman'].includes(type)) { showWarningBanner(); return; }
+    if (type === 'sniper' && helpers.filter(h=>h.type==='sniper').length >= 3 && !isRelocatingHelper) return;
+    
+    if (placingHelperType === type && !isRelocatingHelper) { placingHelperType = null; document.getElementById(`shop-${type}`).classList.remove('selected'); canvas.style.cursor = 'crosshair'; } 
+    else {
+        if (isRelocatingHelper && relocatingHelperObj) { money += COSTS[relocatingHelperObj.type]; isRelocatingHelper = false; relocatingHelperObj = null; }
+        if (placingHelperType) document.getElementById(`shop-${placingHelperType}`)?.classList.remove('selected');
+        placingHelperType = type; placingHelperRotation = 0; document.getElementById(`shop-${type}`).classList.add('selected'); canvas.style.cursor = 'cell';
+    }
+    updateUI();
+}
+
+window.addEventListener('keydown', (e) => {
+    if (gameState === STATE.PLAYING) {
+        if (e.key === 'Escape') {
+            if (placingHelperType) {
+                if (isRelocatingHelper && relocatingHelperObj) money += COSTS[relocatingHelperObj.type]; 
+                placingHelperType = null; isRelocatingHelper = false; relocatingHelperObj = null; document.querySelectorAll('.shop-item').forEach(el => el.classList.remove('selected')); canvas.style.cursor = 'crosshair'; updateUI();
+            } else pauseGame(); return;
+        }
+        if (e.ctrlKey || e.altKey || e.metaKey || e.key.length > 1) return;
+        let char = e.key;
+        if (targetedZombie) targetedZombie.typeChar(char);
+        else {
+            for (let z of zombies) {
+                if (z.currentWord && z.currentWord.length > 0 && z.currentWord[0].toLowerCase() === char.toLowerCase()) {
+                    targetedZombie = z; z.typeChar(char); zombies.forEach(other => { if (other !== targetedZombie && other.typed.length > 0) { other.currentWord = other.typed + other.currentWord; other.typed = ""; } }); break;
+                }
+            }
+        }
+        updateUI();
+    } else if (gameState === STATE.PAUSED) {
+        if (e.key === 'Escape') resumeGame(); else if (e.key === 'Enter' && !screens.waveclear.classList.contains('hidden')) startWave();
+    }
+});
+
+function startGame() {
+    playerName = document.getElementById('input-player-name').value.trim() || "Anonymous"; selectedLang = document.querySelector('input[name="lang"]:checked').value;
+    currentWave = 1; isBonusWave = false; isBossWave = false; score = 0; waveScore = 0; money = 60; lives = 3; currentMaxLives = 4;
+    globalMaxUnits = 10; unlocksAvailable = 0;
+    zombies = []; helpers = []; particles = []; texts = []; projectiles = []; targetedZombie = null; placingHelperType = null; isRelocatingHelper = false; relocatingHelperObj = null; pressingHelperIndex = -1; pressTimer = 0;
+    document.querySelectorAll('.shop-item').forEach(el => el.classList.remove('selected')); canvas.style.cursor = 'crosshair';
+    
+    gameState = STATE.PLAYING; 
+    Object.values(screens).forEach(s => s.classList.add('hidden')); screens.ui.classList.remove('hidden');
+    startWave(); if(!animationId) requestAnimationFrame(gameLoop);
+}
+
+function pauseGame() { gameState = STATE.PAUSED; screens.pause.classList.remove('hidden'); }
+function resumeGame() { gameState = STATE.PLAYING; screens.pause.classList.add('hidden'); lastTime = performance.now(); }
+function quitGame() { gameOver(); screens.pause.classList.add('hidden'); }
+
+async function gameOver() {
+    gameState = STATE.GAMEOVER; screens.ui.classList.add('hidden'); screens.gameover.classList.remove('hidden');
+    document.getElementById('go-name').innerText = playerName; document.getElementById('go-wave').innerText = currentWave; document.getElementById('go-score').innerText = score;
+    drawGame(); 
+    const saveStatus = document.getElementById('save-status'); saveStatus.innerText = "Saving score..."; saveStatus.className = "mt-4 text-sm text-yellow-400 h-5";
+    const localData = { playerName: playerName, score: score, wave: currentWave, language: selectedLang, timestamp: Date.now() }; saveLocalScore(localData);
+
+    if (window.db && window.auth) {
+        try {
+            const isAuth = await ensureAuth(); if (!isAuth) throw new Error("Not authenticated");
+            const scoresRef = collection(window.db, 'artifacts', appId, 'public', 'data', 'scores');
+            await addDoc(scoresRef, { playerName: playerName, score: score, wave: currentWave, language: selectedLang, timestamp: serverTimestamp() });
+            saveStatus.innerText = "Score saved globally!"; saveStatus.className = "mt-4 text-sm text-green-400 h-5";
+        } catch (e) { saveStatus.innerText = "Score saved to local device!"; saveStatus.className = "mt-4 text-sm text-green-400 h-5"; }
+    } else { saveStatus.innerText = "Score saved to local device!"; saveStatus.className = "mt-4 text-sm text-green-400 h-5"; }
+    loadTop3(); 
+}
+
+async function getMergedScores() {
+    let scores = getLocalScores(); 
+    if (window.db && window.auth) {
+        try {
+            const isAuth = await ensureAuth();
+            if (isAuth) {
+                const q = query(collection(window.db, 'artifacts', appId, 'public', 'data', 'scores'));
+                const querySnapshot = await getDocs(q);
+                querySnapshot.forEach((doc) => {
+                    let d = doc.data(); if (!scores.find(s => s.playerName === d.playerName && s.score === d.score)) scores.push({ id: doc.id, ...d });
+                });
+            }
+        } catch (e) {}
+    }
+    scores.sort((a, b) => b.score - a.score); return scores.slice(0, 20);
+}
+
+async function loadTop3() {
+    const list = document.getElementById('top3-list'); const scores = await getMergedScores();
+    if (scores.length === 0) { list.innerHTML = `<div class="text-gray-400 text-center py-2">ไม่มีข้อมูลผู้เล่น</div>`; return; }
+    list.innerHTML = ""; const medals = ['🥇', '🥈', '🥉']; const colors = ['text-yellow-400', 'text-gray-300', 'text-orange-400'];
+    let limit = Math.min(3, scores.length);
+    for (let i = 0; i < limit; i++) {
+        let s = scores[i]; list.innerHTML += `<div class="flex justify-between w-full max-w-xs mx-auto px-2 ${colors[i]}"><span>${medals[i]} ${s.playerName}</span><span class="pixel-font text-xs pt-1">${s.score} pts</span></div>`;
+    }
+}
+
+async function showLeaderboard() {
+    screens.menu.classList.add('hidden'); screens.leaderboard.classList.remove('hidden');
+    const list = document.getElementById('leaderboard-list'); list.innerHTML = '<div class="text-center text-gray-500 mt-10">Loading scores...</div>';
+    const scores = await getMergedScores();
+    if (scores.length === 0) { list.innerHTML = '<div class="text-center text-gray-400 mt-10">ไม่มีข้อมูลผู้เล่น</div>'; } 
+    else {
+        list.innerHTML = '';
+        scores.forEach((s, index) => {
+            const row = document.createElement('div'); row.className = `flex justify-between items-center py-3 px-4 border-b border-gray-700 ${index % 2 === 0 ? 'bg-gray-800' : 'bg-gray-900'}`;
+            let rankColor = index === 0 ? 'text-yellow-400 font-bold text-xl' : (index === 1 ? 'text-gray-300 font-bold text-lg' : (index === 2 ? 'text-orange-400 font-bold' : 'text-gray-400'));
+            row.innerHTML = `<span class="w-12 text-center ${rankColor}">#${index + 1}</span><span class="flex-1 font-bold truncate pr-2 text-white">${s.playerName} <span class="text-xs text-gray-500 uppercase ml-1">[${s.language}]</span></span><span class="w-24 text-center text-blue-300">W ${s.wave}</span><span class="w-32 text-right text-yellow-400 font-bold pixel-font text-xs">${s.score}</span>`;
+            list.appendChild(row);
+        });
+    }
+}
+
+document.getElementById('btn-start').addEventListener('click', startGame); document.getElementById('btn-next-wave').addEventListener('click', startWave);
+document.getElementById('btn-pause').addEventListener('click', pauseGame); document.getElementById('btn-resume').addEventListener('click', resumeGame);
+document.getElementById('btn-quit').addEventListener('click', quitGame); document.getElementById('btn-restart').addEventListener('click', startGame);
+document.getElementById('btn-menu').addEventListener('click', () => { screens.gameover.classList.add('hidden'); screens.menu.classList.remove('hidden'); loadTop3(); });
+document.getElementById('btn-show-leaderboard').addEventListener('click', showLeaderboard); document.getElementById('btn-close-leaderboard').addEventListener('click', () => { screens.leaderboard.classList.add('hidden'); screens.menu.classList.remove('hidden'); });
+document.getElementById('btn-show-tutorial-menu').addEventListener('click', () => { previousState = STATE.MENU; screens.menu.classList.add('hidden'); screens.tutorial.classList.remove('hidden'); });
+document.getElementById('btn-show-tutorial-pause').addEventListener('click', () => { previousState = STATE.PAUSED; screens.pause.classList.add('hidden'); screens.tutorial.classList.remove('hidden'); });
+document.getElementById('btn-close-tutorial').addEventListener('click', () => { screens.tutorial.classList.add('hidden'); if (previousState === STATE.MENU) screens.menu.classList.remove('hidden'); else if (previousState === STATE.PAUSED) screens.pause.classList.remove('hidden'); });
+
+drawMap(ctx);
+</script>
+</body>
+</html>
